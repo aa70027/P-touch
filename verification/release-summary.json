@@ -1,12 +1,12 @@
 {
-  "version": "1.4.0",
+  "version": "1.4.1",
   "date": "2026-12-09",
-  "unit_tests_passed": 182,
-  "node_ui_logic_tests_passed": 35,
+  "unit_tests_passed": 190,
+  "node_ui_logic_tests_passed": 41,
   "package_checks_passed": 17,
   "windows_integration_checks_passed": 3,
   "native_update_handoff_checks_passed": 4,
-  "frozen_update_feature_checks_passed": 19,
+  "frozen_update_feature_checks_passed": 20,
   "frozen_github_https_verified": true,
   "browser_visual_inspection": true,
   "physical_printer_tested": false,
@@ -29,10 +29,13 @@
   "editor_pane_behavior_verified": true,
   "editor_geometry_visual_verified": false,
   "direct_template_database_transfer_implemented": false,
-  "browser_visual_note": "Observed creation, original designer, saved link, public data/prefix preview and logged print failure with no selected printer. Physical printing unverified.",
+  "browser_visual_note": "Observed 12-hour AM/PM control, local Gregorian and Persian today defaults, unconfirmed amber badge, and last input restored after browser reload. Physical printing unverified.",
   "forms_network_checks_passed": 3,
   "web_forms_implemented": true,
   "calendar_helper_bundled": true,
   "public_management_isolation_verified": true,
-  "form_replay_after_restart_verified": true
+  "form_replay_after_restart_verified": true,
+  "form_time_format_12_24_verified": true,
+  "form_private_history_verified": true,
+  "form_status_visibility_and_color_logic_verified": true
 }

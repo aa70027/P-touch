@@ -3,6 +3,7 @@
   "checks": [
     "frozen version, creator, project and MIT metadata",
     "frozen package serves all eight UI modules including the designer toolbar and panels",
+    "frozen private form values are saved and restored without printing",
     "frozen shared form previews data/prefix and validates Persian leap date using bundled Windows calendar helper",
     "frozen public print failure is reported once, replay is safe and hidden printer status is denied",
     "frozen multi-sheet reader preserves user columns and worksheet identity",
