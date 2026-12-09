@@ -1,4 +1,4 @@
-"""Smoke-test release 1.4.0 features using only the frozen application server."""
+"""Smoke-test release 1.4.1 features using only the frozen application server."""
 import io
 import re
 import csv
@@ -35,7 +35,7 @@ try:
         except Exception:time.sleep(.2)
     else:raise AssertionError('Frozen app did not start')
     headers['X-CSRF-Token']=boot['csrf']
-    assert boot['version']=='1.4.0' and boot['creator']=='Amir Rahimi' and boot['license']=='MIT'
+    assert boot['version']=='1.4.1' and boot['creator']=='Amir Rahimi' and boot['license']=='MIT'
     checks.append('frozen version, creator, project and MIT metadata')
     with urllib.request.urlopen(f'http://127.0.0.1:{port}/') as response:index=response.read().decode()
     scripts=re.findall(r'<script defer src="([^"]+)"',index)
@@ -49,8 +49,11 @@ try:
     public_url=f'http://127.0.0.1:{port}/api/forms-public/'+form['token']
     with public.open(public_url) as response:form_boot=json.load(response)
     def public_post(action,values):
-        request=urllib.request.Request(public_url+'/'+action,data=json.dumps({'values':values,'request_id':'a'*32}).encode(),headers={'Content-Type':'application/json','X-Studio-Request':'1','X-CSRF-Token':form_boot['csrf']})
+        request=urllib.request.Request(public_url+'/'+action,data=json.dumps({'values':values,'request_id':'a'*32}).encode(),headers={'Content-Type':'application/json','X-Studio-Request':'1','X-CSRF-Token':form_boot['csrf'],'X-Form-Identity':form_boot['history_key']})
         with public.open(request) as response:return json.load(response)
+    assert public_post('values',{'Code':'123','Date':'1403/12/30'})['saved']
+    with public.open(public_url) as response:assert json.load(response)['last_values']['Code']=='123'
+    checks.append('frozen private form values are saved and restored without printing')
     assert (app.parent/'CableLabelStudio-Calendar.exe').is_file()
     assert public_post('preview',{'Code':'123','Date':'1403/12/30'})['pages'][0]['image'].startswith('data:image/png')
     checks.append('frozen shared form previews data/prefix and validates Persian leap date using bundled Windows calendar helper')

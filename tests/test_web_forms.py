@@ -27,7 +27,7 @@ def context(tmp_path,monkeypatch):
 def guest(context):
     app,store,admin,item,data=context
     client=TestClient(app);info=client.get('/api/forms-public/'+item['token']).json()
-    client.headers.update({'X-Studio-Request':'1','X-CSRF-Token':info['csrf']})
+    client.headers.update({'X-Studio-Request':'1','X-CSRF-Token':info['csrf'],'X-Form-Identity':info['history_key']})
     return client,'/api/forms-public/'+item['token']
 
 def test_public_preview_multipage_print_replay_and_reporting(context):
@@ -114,3 +114,37 @@ def test_reserved_request_after_crash_is_not_queued_again(context):
     with store.connect() as db:db.execute('INSERT INTO form_prints VALUES(?,?,?,?,?,?,?,?,?,?)',('reserved',item['id'],raw,None,'Public','f'*32,None,None,time.time(),hashlib.sha256(json.dumps(body['values'],sort_keys=True,ensure_ascii=False).encode()).hexdigest()))
     result=c.post(url+'/print',json=body).json();assert result['uncertain'] and result['job'] is None
     assert admin.get('/api/jobs').json()==[]
+
+
+@pytest.mark.parametrize('value,valid',[('12:00:00 AM',True),('12:00:00 PM',True),('01:30:45 PM',True),('00:10:00 AM',False),('13:00:00 PM',False),('11:00:00',False)])
+def test_twelve_hour_validation(value,valid):
+    form=WebForm(name='T',document=Document(),fields=[dict(key='T',label='Time',type='time',time_format='12')],pages=[{}])
+    if valid:assert values_for(form,{'T':value})['T']==value
+    else:
+        with pytest.raises(ValueError):values_for(form,{'T':value})
+
+def test_history_guest_isolation_schema_and_time_format_conversion(context):
+    app,store,admin,item,data=context
+    data['fields']=[{'key':'T','label':'Time','type':'time','time_format':'24'}]
+    admin.put('/api/web-forms/'+item['id'],json=data)
+    c,url=guest(context);body={'values':{'T':'00:12:34'},'request_id':'a'*32}
+    assert c.post(url+'/values',json=body).status_code==200
+    assert c.get(url).json()['last_values']=={'T':'00:12:34'}
+    other,_=guest(context);assert other.get(url).json()['last_values']=={}
+    data['fields'][0]['time_format']='12';admin.put('/api/web-forms/'+item['id'],json=data)
+    assert c.get(url).json()['last_values']=={'T':'12:12:34 AM'}
+    data['fields'][0]['type']='date';admin.put('/api/web-forms/'+item['id'],json=data)
+    assert c.get(url).json()['last_values']=={}
+
+def test_history_authentication_scope_and_csrf(context):
+    app,store,admin,item,data=context;c,url=guest(context)
+    c.post(url+'/values',json={'values':{'Code':'guest'},'request_id':'a'*32})
+    with store.connect() as db:db.execute('INSERT INTO users VALUES(?,?,?,?,?,?,?)',('op','op',PASSWORDS.hash('password123'),'user','{}',0,time.time()))
+    assert c.post(url+'/login',json={'username':'op','password':'password123'}).status_code==200
+    assert c.get(url).json()['last_values']=={}
+    assert c.post(url+'/values',json={'values':{'Code':'wrong-account'},'request_id':'a'*32}).status_code==409
+    c.headers['X-Form-Identity']=c.get(url).json()['history_key']
+    c.post(url+'/values',json={'values':{'Code':'operator'},'request_id':'a'*32})
+    other,_=guest(context);other.post(url+'/login',json={'username':'op','password':'password123'})
+    assert other.get(url).json()['last_values']=={'Code':'operator'}
+    other.headers['X-CSRF-Token']='bad';assert other.post(url+'/values',json={'values':{'Code':'evil'},'request_id':'a'*32}).status_code==403
