@@ -16,3 +16,5 @@
 .topbar>.breadcrumb{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.top-actions{max-width:100%}@media(min-width:851px){.top-actions{flex-shrink:0}}
 
 .public-form{max-width:680px;margin:32px auto;padding:24px}.public-form h1{margin-bottom:20px}.public-form img{max-width:100%;margin-top:20px}.public-form #message{margin-block:18px}.public-form input{font-size:16px}
+
+.printer-status{display:inline-block;padding:5px 12px;border-radius:20px;font-weight:600;margin-block:12px}.printer-status.online{color:#146b39;background:#e4f6e9;border:1px solid #9ed5ac}.printer-status.offline{color:#ac2932;background:#fde9eb;border:1px solid #edabb1}.printer-status.unknown{color:#896122;background:#fff3d9;border:1px solid #e8cf99}
