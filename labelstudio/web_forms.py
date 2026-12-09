@@ -20,6 +20,7 @@ class FormField(BaseModel):
     label:str=Field(min_length=1,max_length=150)
     type:Literal['number','text','jalali','date','time']='text'
     prefix:str=Field('',max_length=150)
+    time_format:Literal['24','12']='24'
     required:bool=True
     max_length:int=Field(100,ge=1,le=500)
 
@@ -52,6 +53,15 @@ class Submission(BaseModel):
     request_id:str=Field(pattern=r'^[a-f0-9]{32}$')
 
 DIGITS=str.maketrans('۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩','01234567890123456789')
+def format_time(value,source,target):
+    value=value.translate(DIGITS).strip().upper()
+    pattern=r'([01]\d|2[0-3]):([0-5]\d):([0-5]\d)' if source=='24' else r'(0[1-9]|1[0-2]):([0-5]\d):([0-5]\d) (AM|PM)'
+    match=re.fullmatch(pattern,value)
+    if not match:raise ValueError('FIELD_TIME_INVALID')
+    h,m,s=map(int,match.groups()[:3])
+    if source=='12':h=h%12+(12 if match.group(4)=='PM' else 0)
+    return f'{h:02}:{m:02}:{s:02}' if target=='24' else f'{h%12 or 12:02}:{m:02}:{s:02} '+('PM' if h>=12 else 'AM')
+
 def values_for(form,values):
     if set(values)-{f.key for f in form.fields}:raise ValueError('UNKNOWN_FORM_FIELD')
     row={}
@@ -72,8 +82,7 @@ def values_for(form,values):
                     else:datetime.date(y,m,d)
                 except ValueError:raise ValueError('FIELD_DATE_INVALID:'+field.key)
                 value=f'{y:04}/{m:02}/{d:02}' if field.type=='jalali' else f'{y:04}-{m:02}-{d:02}'
-            if field.type=='time':
-                if not re.fullmatch(r'([01]\d|2[0-3]):[0-5]\d:[0-5]\d',value):raise ValueError('FIELD_TIME_INVALID:'+field.key)
+            if field.type=='time':value=format_time(value,field.time_format,field.time_format)
         row[field.key]=value
         row['@prefix:'+field.key]=field.prefix
     return row
@@ -102,6 +111,7 @@ def register_web_forms(app,store,admin,assets_for,print_job,printer_status,root)
     with store.connect() as db:db.execute('INSERT OR IGNORE INTO users VALUES(?,?,?,?,?,?,?)',('web-public','Public (web forms)',None,'user','{}',0,time.time()))
     with store.connect() as db:
         db.executescript('''
+        CREATE TABLE IF NOT EXISTS form_last_values(form_id TEXT NOT NULL,scope TEXT NOT NULL,data TEXT NOT NULL,PRIMARY KEY(form_id,scope));
         CREATE TABLE IF NOT EXISTS web_forms(id TEXT PRIMARY KEY,token TEXT UNIQUE NOT NULL,owner TEXT NOT NULL,data TEXT NOT NULL,updated REAL NOT NULL);
         CREATE TABLE IF NOT EXISTS form_prints(id TEXT PRIMARY KEY,form_id TEXT NOT NULL,visitor TEXT NOT NULL,actor TEXT,username TEXT NOT NULL,request_id TEXT NOT NULL,job TEXT,error TEXT,created REAL NOT NULL,UNIQUE(form_id,visitor,request_id));
         ''')
@@ -121,11 +131,12 @@ def register_web_forms(app,store,admin,assets_for,print_job,printer_status,root)
         if not item['form'].enabled:raise KeyError('FORM_DISABLED')
         v=visitor(request)
         if mutate:
-            key=request.client.host if request.client else 'local';now=time.time()
+            draft=request.url.path.endswith('/values')
+            key=(request.client.host if request.client else 'local')+(':draft' if draft else ':action');now=time.time()
             for stale in list(limits):
                 if not limits[stale] or limits[stale][-1]<now-60:limits.pop(stale,None)
             attempts=[t for t in limits.get(key,[]) if t>now-60]
-            if len(attempts)>=30 or len(limits)>4096:raise HTTPException(429,'FORM_RATE_LIMIT')
+            if len(attempts)>=(120 if draft else 30) or len(limits)>4096:raise HTTPException(429,'FORM_RATE_LIMIT')
             limits[key]=attempts+[now]
         if mutate and not hmac.compare_digest(request.headers.get('x-csrf-token',''),csrf(v,token)):raise HTTPException(403,'CSRF_REQUIRED')
         session=store.session(request.cookies.get('studio_session',''));user=session[0] if session else None
@@ -133,6 +144,38 @@ def register_web_forms(app,store,admin,assets_for,print_job,printer_status,root)
         owner=store.user(item['owner'])
         if not owner or owner['disabled']:raise KeyError('FORM_DISABLED')
         return item,v,user,owner
+    def scope(v,user):return 'user:'+user['id'] if user else 'guest:'+hashlib.sha256(v.encode()).hexdigest()
+    def identity(item,v,user):return hmac.new(secret,(item['id']+scope(v,user)).encode(),hashlib.sha256).hexdigest()
+    def history(item,v,user):
+        with store.connect() as db:record=db.execute('SELECT data FROM form_last_values WHERE form_id=? AND scope=?',(item['id'],scope(v,user))).fetchone()
+        saved=json.loads(record['data']) if record else {};result={}
+        for field in item['form'].fields:
+            old=saved.get(field.key)
+            if not old or old['type']!=field.type:continue
+            value=old['value']
+            try:
+                if value and field.type=='time':value=format_time(value,old.get('time_format','24'),field.time_format)
+                partial=item['form'].model_copy(update={'fields':[field.model_copy(update={'required':False})]})
+                result[field.key]=values_for(partial,{field.key:value})[field.key]
+            except ValueError:pass
+        return result
+    @app.post('/api/forms-public/{token}/values')
+    def save_values(token:str,value:Submission,request:Request):
+        item,v,user,_=public(token,request,True)
+        if not hmac.compare_digest(request.headers.get('x-form-identity',''),identity(item,v,user)):raise HTTPException(409,'FORM_ACCOUNT_CHANGED_RELOAD')
+        if set(value.values)-{f.key for f in item['form'].fields}:raise ValueError('UNKNOWN_FORM_FIELD')
+        with app.state.operations:
+            with store.connect() as db:
+                old=db.execute('SELECT data FROM form_last_values WHERE form_id=? AND scope=?',(item['id'],scope(v,user))).fetchone()
+                data=json.loads(old['data']) if old else {}
+                for field in item['form'].fields:
+                    if field.key not in value.values:continue
+                    partial=item['form'].model_copy(update={'fields':[field.model_copy(update={'required':False})]})
+                    try:valid=values_for(partial,{field.key:value.values[field.key]})[field.key]
+                    except ValueError:continue
+                    data[field.key]={'value':valid,'type':field.type,'time_format':field.time_format}
+                db.execute('INSERT INTO form_last_values VALUES(?,?,?) ON CONFLICT(form_id,scope) DO UPDATE SET data=excluded.data',(item['id'],scope(v,user),json.dumps(data,ensure_ascii=False)))
+        return {'saved':True}
     def output(item):return {'id':item['id'],'token':item['token'],'form':item['form'].model_dump(),'path':'/f/'+item['token']}
     @app.get('/api/web-form-network')
     def network(request:Request,user=Depends(admin)):
@@ -174,8 +217,8 @@ def register_web_forms(app,store,admin,assets_for,print_job,printer_status,root)
         item=load(token,True);form=item['form']
         if not form.enabled:raise KeyError('FORM_DISABLED')
         v=visitor(request);session=store.session(request.cookies.get('studio_session',''));user=session[0] if session else None
-        response=JSONResponse(dict(name=form.name,fields=[f.model_dump() for f in form.fields] if not form.login_required or user else [],language=form.language,show_status=form.show_status,login_required=form.login_required,authenticated=bool(user),csrf=csrf(v,token)))
-        response.set_cookie('form_visitor',v,httponly=True,samesite='strict',secure=request.url.scheme=='https',max_age=43200)
+        response=JSONResponse(dict(name=form.name,fields=[f.model_dump() for f in form.fields] if not form.login_required or user else [],language=form.language,show_status=form.show_status,login_required=form.login_required,authenticated=bool(user),history_key=identity(item,v,user),last_values=history(item,v,user) if not form.login_required or user else {},csrf=csrf(v,token)))
+        response.set_cookie('form_visitor',v,httponly=True,samesite='strict',secure=request.url.scheme=='https',max_age=31536000)
         response.headers['Cache-Control']='no-store';return response
     @app.post('/api/forms-public/{token}/login')
     def login(token:str,value:dict,request:Request):
