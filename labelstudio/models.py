@@ -24,6 +24,7 @@ class Element(BaseModel):
     rotation: Literal[0, 90, 180, 270] = 0
     asset: str = ''
     thickness: float = Field(0.2, ge=0.1, le=3)
+    overflow: Literal['error','shrink','clip'] = 'error'
 
 
 class Label(BaseModel):
@@ -77,6 +78,7 @@ class Document(BaseModel):
 
 
 class Settings(BaseModel):
+    web_forms_lan: bool = False
     model: str = 'PT-E550W'
     wifi_mode: Literal['infrastructure','direct'] = 'infrastructure'
     hostname: str = Field('',max_length=253,pattern=r'^[a-zA-Z0-9_.-]*$')

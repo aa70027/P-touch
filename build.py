@@ -45,6 +45,7 @@ def main():
     subprocess.run([str(compiler),'/nologo','/target:winexe','/platform:x64','/optimize+',
                     '/reference:System.Web.Extensions.dll','/out:'+str(app/'CableLabelStudio-Update.exe'),
                     str(ROOT/'installer'/'UpdateWorker.cs')],check=True)
+    subprocess.run([str(compiler),'/nologo','/target:exe','/platform:x64','/out:'+str(app/'CableLabelStudio-Calendar.exe'),str(ROOT/'installer'/'CalendarWorker.cs')],check=True)
     for name in ['README.md' ,'README.fa.md','README.en.md','README.ar.md','ACCEPTANCE.md','LICENSE.txt','THIRD-PARTY-NOTICES.md']:
         shutil.copy2(ROOT/name,app/name)
     shutil.copytree(ROOT/'examples',app/'examples',dirs_exist_ok=True)
@@ -58,7 +59,7 @@ def main():
                     dest.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(source,dest)
     python_license=Path(sys.base_prefix)/'LICENSE.txt'
     if python_license.exists():shutil.copy2(python_license,licenses/'Python-LICENSE.txt')
-    manifest={'product':'CableLabelStudio','version':'1.3.1','files':{}}
+    manifest={'product':'CableLabelStudio','version':'1.4.0','files':{}}
     for file in sorted(app.rglob('*')):
         if file.is_file() and file.name!='package-manifest.json':
             manifest['files'][file.relative_to(app).as_posix()]=hashlib.sha256(file.read_bytes()).hexdigest()
@@ -67,9 +68,9 @@ def main():
     with zipfile.ZipFile(payload,'w',zipfile.ZIP_DEFLATED,compresslevel=6) as archive:
         for file in app.rglob('*'):
             if file.is_file():archive.write(file,file.relative_to(app).as_posix())
-    shutil.copy2(payload,out/'CableLabelStudio-1.3.1-Portable.zip')
+    shutil.copy2(payload,out/'CableLabelStudio-1.4.0-Portable.zip')
     compiler=Path(os.environ['WINDIR'])/'Microsoft.NET'/'Framework64'/'v4.0.30319'/'csc.exe'
-    setup=out/'CableLabelStudio-1.3.1-Setup.exe'
+    setup=out/'CableLabelStudio-1.4.0-Setup.exe'
     subprocess.run([str(compiler),'/nologo','/target:winexe','/platform:x64','/optimize+',
                     '/win32icon:'+str(art/'app.ico'),'/out:'+str(setup),
                     '/reference:System.Windows.Forms.dll','/reference:System.Drawing.dll',
@@ -77,10 +78,10 @@ def main():
                     '/reference:System.Web.Extensions.dll','/reference:Microsoft.CSharp.dll','/reference:System.Management.dll',
                     '/resource:'+str(payload)+',payload.zip',str(ROOT/'installer'/'Setup.cs')],check=True)
     checksums=[]
-    for file in (setup,out/'CableLabelStudio-1.3.1-Portable.zip'):
+    for file in (setup,out/'CableLabelStudio-1.4.0-Portable.zip'):
         checksums.append(hashlib.sha256(file.read_bytes()).hexdigest()+'  '+file.name)
     (out/'SHA256SUMS.txt').write_text('\n'.join(checksums)+'\n',encoding='utf-8')
-    print(json.dumps({'setup':str(setup),'portable':str(out/'CableLabelStudio-1.3.1-Portable.zip'),'files':len(manifest['files'])}))
+    print(json.dumps({'setup':str(setup),'portable':str(out/'CableLabelStudio-1.4.0-Portable.zip'),'files':len(manifest['files'])}))
 
 
 if __name__=='__main__':main()

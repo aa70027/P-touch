@@ -2,7 +2,9 @@
   "passed": true,
   "checks": [
     "frozen version, creator, project and MIT metadata",
-    "frozen package serves all seven UI modules including the designer toolbar and panels",
+    "frozen package serves all eight UI modules including the designer toolbar and panels",
+    "frozen shared form previews data/prefix and validates Persian leap date using bundled Windows calendar helper",
+    "frozen public print failure is reported once, replay is safe and hidden printer status is denied",
     "frozen multi-sheet reader preserves user columns and worksheet identity",
     "frozen preview rereads externally saved workbook without upload",
     "frozen additional-model renderer and driver capability metadata",
@@ -17,6 +19,6 @@
     "frozen experimental native package contains static LBX images, row mapping and three guides",
     "frozen Brother tool detection runs without launching or transferring",
     "file-specific cuts and Persian digits survive a real process restart",
-    "original statuses, backups and prepared native bundles survive a real process restart"
+    "original statuses, backups, native bundles and replay-safe web forms survive a real process restart"
   ]
 }

@@ -7,7 +7,7 @@ function setup(){
  localStorage:{getItem:key=>storage.get(key)||null,setItem:(key,value)=>storage.set(key,value)},
  window:{addEventListener:()=>{}},document:{addEventListener:(name,handler)=>{if(!events.has(name))events.set(name,[]);events.get(name).push(handler);},querySelector:selector=>selector==='#content'?content:selector==='#editor-top-actions'?toolbar:panes.get(selector)||null,querySelectorAll:()=>[]}};
  vm.createContext(box);
- for(const file of ['i18n','app','release','printing','editor','status','standalone'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../web/'+file+'.js'),'utf8'),box);
+ for(const file of ['i18n','app','release','printing','editor','status','standalone','webforms'])vm.runInContext(fs.readFileSync(path.join(__dirname,'../web/'+file+'.js'),'utf8'),box);
  vm.runInContext("S.boot={user:{id:'one'},model:'PT-E550W',profiles:[{id:'PT-E550W',name:'PT-E550W',widths:[24],dpi:180,high_dpi:360}],fonts:['Segoe UI']};S.doc=newDoc();",box);
  return{box,storage,events,classes,panes,toolbar,content,run:code=>vm.runInContext(code,box)};
 }
@@ -47,4 +47,23 @@ test('stale toggle events and corrupt or unavailable storage cannot break editin
  for(const listener of h.events.get('toggle'))listener({target:{matches:()=>true,isConnected:false,dataset:{editorPanel:'label'},open:false}});
  assert.equal(h.storage.get('studio-editor-panels:one'),'invalid');
  h.box.localStorage.setItem=()=>{throw Error('storage disabled');};assert.doesNotThrow(()=>{for(const listener of h.events.get('toggle'))listener({target:{matches:()=>true,isConnected:true,dataset:{editorPanel:'label'},open:false}});});
+});
+
+test('new web form binds its initial field and uses the original designer state',async()=>{
+ const h=setup();h.run("S.boot.user.role='admin';renderView=()=>{};navigate=async view=>{S.view=view;};");
+ await h.run("act('wf-new',{})");assert.match(h.run('wfDraft.document.pages[0].elements[0].text'),/\{Value\}/);
+ h.run("wfDraft.pages[0].overflow='clip'");await h.run("act('wf-design',{})");
+ assert.equal(h.run('S.webFormEditing'),true);assert.equal(h.run('S.doc.pages[0].elements[0].overflow'),'clip');
+ h.run('S.doc.pages.push(newLabel())');await h.run("act('wf-back',{})");assert.equal(h.run('wfDraft.pages.length'),2);assert.equal(h.run('S.webFormEditing'),false);
+});
+test('multi-line form layout binds prefixes and fields separately for every page',async()=>{
+ const h=setup();h.run("renderView=()=>{};toast=()=>{};");await h.run("act('wf-new',{})");
+ h.run("wfDraft.fields.push({key:'B',label:'B'});wfDraft.pages[0]={lines:2,overflow:'shrink',mapping:'Value,B'};");await h.run("act('wf-layout',{})");
+ assert.equal(h.run('wfDraft.document.pages[0].elements.length'),2);assert.match(h.run('wfDraft.document.pages[0].elements[1].text'),/@prefix:B/);
+ assert.equal(h.run('wfDraft.document.pages[0].auto_length'),false);
+});
+
+test('form designer preview keeps long-text policy when page length changes',async()=>{
+ const h=setup();h.run("renderView=()=>{};navigate=async view=>{S.view=view;};");await h.run("act('wf-new',{})");h.run("wfDraft.pages[0].overflow='clip'");await h.run("act('wf-design',{})");h.run('page().length=30;wfPreviewPolicies()');
+ assert.equal(h.run('page().elements[0].w'),24);assert.equal(h.run('page().elements[0].overflow'),'clip');
 });

@@ -44,11 +44,21 @@ def create_app(data_dir=None):
     from .profiles import PROFILES,get_profile,PROJECT
     discovery=Discovery();updater=Updater(store.root)
     app.state.updater=updater
-    app.add_middleware(TrustedHostMiddleware,allowed_hosts=['127.0.0.1','localhost','[::1]','testserver'])
+    import socket
+    app.add_middleware(TrustedHostMiddleware,allowed_hosts=['127.0.0.1','localhost','[::1]','testserver',socket.gethostname(),*socket.gethostbyname_ex(socket.gethostname())[2]])
 
     @app.middleware('http')
     async def boundary(request,call_next):
+        remote=request.client and request.client.host not in ('127.0.0.1','::1','testclient')
+        if remote:
+            path=request.url.path
+            permitted=path.startswith(('/f/','/api/forms-public/')) or path in ('/static/form.js','/static/style.css','/static/icon.svg')
+            if not store.settings().web_forms_lan or not permitted:return JSONResponse({'error':'REMOTE_MANAGEMENT_DENIED'},403)
         if request.method not in ('GET','HEAD','OPTIONS'):
+            if request.url.path.startswith('/api/forms-public/'):
+                try:size=int(request.headers.get('content-length','65537'))
+                except ValueError:return JSONResponse({'error':'INVALID_CONTENT_LENGTH'},400)
+                if size>65536:return JSONResponse({'error':'FORM_REQUEST_TOO_LARGE'},413)
             origin=request.headers.get('origin')
             if origin and (urlparse(origin).netloc != request.headers.get('host') or urlparse(origin).scheme not in ('http','https')):
                 return JSONResponse({'error':'ORIGIN_DENIED'},403)
@@ -540,7 +550,7 @@ def create_app(data_dir=None):
                 coalesce(sum(case when j.state='failed' then 1 else 0 end),0) failed,
                 coalesce(sum(case when j.state='cancelled' then 1 else 0 end),0) cancelled,
                 coalesce(sum(case when j.state='interrupted' then 1 else 0 end),0) interrupted,
-                coalesce(sum(j.total),0) requested FROM users u LEFT JOIN jobs j ON j.owner=u.id AND j.created BETWEEN ? AND ?
+                coalesce(sum(j.total),0) requested FROM users u LEFT JOIN (SELECT jobs.*, CASE WHEN fp.id IS NULL THEN jobs.owner ELSE COALESCE(fp.actor,'web-public') END AS report_owner FROM jobs LEFT JOIN form_prints fp ON fp.job=jobs.id) j ON j.report_owner=u.id AND j.created BETWEEN ? AND ?
                 WHERE (?='admin' OR u.id=?) GROUP BY u.id ORDER BY sent DESC''',(start,end,user['role'],user['id'])).fetchall()
         return [dict(r) for r in rows]
 
@@ -648,6 +658,9 @@ def create_app(data_dir=None):
 
     from .standalone import register_standalone_routes
     register_standalone_routes(app,store,current_user,assets_for,source_data)
+
+    from .web_forms import register_web_forms
+    register_web_forms(app,store,admin,assets_for,print_job,printer_status,ROOT)
 
     app.mount('/static' ,StaticFiles(directory=ROOT/'web'),name='static')
 

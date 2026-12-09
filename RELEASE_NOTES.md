@@ -1,48 +1,38 @@
-**1.3.1 · Amir Rahimi · Free / رایگان / مجاني · MIT**
+**1.4.0 · Amir Rahimi · Free MIT**
 
-## نسخهٔ ۱٫۳٫۱ — فضای طراحی ثابت و ابزارهای بالای صفحه
+## نسخهٔ ۱٫۴٫۰ — طراحی صفحه وب و چاپ از فرم
 
-ثبت نتیجهٔ آپدیت نیز در برابر قفل کوتاه‌مدت فایل در Windows اصلاح شد: جایگزینی اتمی با تلاش مجدد محدود انجام می‌شود و نصب موفق به‌خاطر خواندن هم‌زمان فایل، بی‌دلیل خطا گزارش نمی‌شود. خطای ماندگار همچنان نمایش داده می‌شود.
+در منوی مدیر «طراحی صفحه وب» را باز کنید و «صفحه وب جدید» را بزنید. عنوان و زبان، فعال بودن لینک، الزام ورود و نمایش وضعیت چاپگر را تعیین کنید. فیلدها شامل عدد تک‌خطی، متن و عدد تک‌خطی، تاریخ شمسی YYYY/MM/DD، تاریخ میلادی و ساعت HH:MM:SS هستند. عددهای فارسی/عربی در فیلدهای عددی و تاریخ/ساعت پذیرفته و اعتبارسنجی می‌شوند؛ صفرهای ابتدایی عدد حفظ می‌شوند. تاریخ شمسی با PersianCalendar ویندوز، شامل سال کبیسه، بررسی می‌شود؛ دکمهٔ «امروز» تاریخ شمسی جاری مرورگر را وارد می‌کند.
 
-در نمایش دسکتاپ، ستون تنظیمات اسکرول مستقل دارد؛ پیش‌نمایش و منابع داده در ستون مرکزی می‌مانند و با اسکرول تنظیمات ناپدید نمی‌شوند. ستون مرکزی برای داده‌های زیاد اسکرول جداگانه دارد. پس از تغییر عرض، نوع لیبل یا سایر تنظیمات، محل اسکرول هر دو ستون حفظ می‌شود. در نمایش موبایل، چیدمان به جریان طبیعی صفحه برمی‌گردد.
+برای هر فیلد کلید انگلیسی یکتا، عنوان، متن ثابت پیش از مقدار، الزامی بودن و حداکثر طول مشخص کنید. اتصال در قالب `{FieldKey}` است؛ برای متن ثابت تعریف‌شدهٔ فیلد از `{@prefix:FieldKey}` استفاده می‌شود. در هر صفحه ۱، ۲ یا ۳ خط و کلیدهای خطوط را با کاما انتخاب و «اعمال چیدمان خطوط» را بزنید. این فرمان متن‌ها را بازچینی می‌کند و عناصر غیرمتنی را نگه می‌دارد. سپس «طراحی قالب چاپ» همان ویرایشگر اصلی پروژه را باز می‌کند؛ فونت، تصویر، قاب، موقعیت و صفحات را تنظیم کنید و با «بازگشت به فرم وب» برگردید. هر صفحه سیاست متن بلند جدا دارد: افزایش طول خودکار، کوچک‌شدن متن با طول ثابت، کوچک‌شدن برای ارتفاع خط همراه افزایش طول، یا حفظ اندازه/طول و حذف ادامهٔ متن. عرض فیزیکی نوار تغییر نمی‌کند. اگر متن حتی با حداقل قلم جا نشود، حالت کوچک‌سازی خطا می‌دهد؛ حذف ادامه تنها در حالت انتخاب‌شدهٔ حذف انجام می‌شود.
 
-با کلیک روی عنوان «تنظیمات لیبل»، «اجزای طرح» و «جزء انتخاب‌شده»، باکس جمع یا باز می‌شود. عنوان با صفحه‌کلید هم قابل استفاده است. وضعیت باکس‌ها برای هر حساب در همین مرورگر نگهداری می‌شود و با تغییر تنظیمات باقی می‌ماند.
+«ذخیره صفحه وب» لینک اختصاصی را می‌سازد. برای کاربران شبکه، «دسترسی فرم‌ها از شبکه محلی» را فعال و برنامه را راه‌اندازی مجدد کنید؛ نشانی اشتراک را مطابق IP رایانهٔ میزبان انتخاب/اصلاح کنید. سرویس ویندوز باید روشن، پورت انتخاب‌شده قابل دسترسی و چاپگر در تنظیمات عمومی آماده باشد. فقط مسیرهای فرم عمومی از شبکه باز می‌شوند؛ پنل مدیریت محلی می‌ماند. این قابلیت، میزبانی خودکار اینترنتی یا انتقال اپ به حافظهٔ چاپگر نیست؛ ورودی مرورگر از سرویس ویندوز به چاپگر تنظیم‌شده ارسال می‌شود. برای دسترسی اینترنتی، استقرار HTTPS و انتشار فقط مسیرهای فرم باید جداگانه تنظیم شود؛ کل پنل مدیریت را پشت پروکسی عمومی قرار ندهید.
 
-پنج فرمان چاپ لیبل، چاپ مستقل با دستگاه، ذخیره قالب، ذخیره فایل و جدید، به صورت آیکون در نوار بالایی کنار انتخاب زبان قرار دارند. مکث موس روی آیکون، توضیح همان زبان را نشان می‌دهد و نام قابل‌دسترسی برای صفحه‌خوان وجود دارد. عنوان بزرگ «طراحی لیبل» و توضیح زیر آن حذف شده و طراحی بالاتر آمده است. نوار بالا هنگام اسکرول در دسترس می‌ماند.
+کاربر لینک را باز می‌کند، در صورت الزام با حساب تعریف‌شده در تنظیمات کاربران وارد می‌شود، اطلاعات را وارد می‌کند، پیش‌نمایش همهٔ صفحات را می‌بیند و چاپ را می‌زند. الزام ورود فرم مستقل از گزینهٔ ورود پنل اصلی است؛ ابتدا حساب دارای رمز ایجاد کنید. کاربر عمومی قالب، تعداد نسخه یا تنظیم چاپگر را تعیین نمی‌کند. هر ارسال یک چاپ چندصفحه‌ای با یک نسخه از هر صفحه است. لینک را می‌توان غیرفعال یا باطل و جایگزین کرد.
 
-**مورد تکمیل‌نشده: ارسال مستقیم قالب و CSV بدون هیچ نرم‌افزار دیگر.** این نسخه چنین قابلیتی اضافه نمی‌کند. خروجی LBX تصویری آزمایشی و مسیر انتقال با ابزار رسمی Brother همان محدودیت نسخهٔ ۱٫۳٫۰ را دارد؛ CSV به قالب تصویری متصل نیست. مستند رسمی SDK موبایل، انتقال را برای BLF/PDZ ساخته‌شده با Transfer Manager تعریف می‌کند؛ این مستند، مبدل قالب ویندوز یا پروتکل ساخت بستهٔ فیلددار را ارائه نمی‌کند. ساخت و انتقال مستقل، به پیاده‌سازی معتبر قالب/دیتابیس و آزمون واقعی دستگاه نیاز دارد. ارسال فایل به پورت چاپ یا آماده‌کردن ZIP به معنی ذخیرهٔ قالب و دیتابیس در حافظه نیست. خواندن خودکار وضعیت دستگاه هم پشتیبانی نمی‌شود.
+گزارش مدیر، کاربر یا Public، زمان، نتیجه، تعداد ارسال و خطا را ذخیره می‌کند؛ گزارش کلی نیز چاپ را به همان کاربر/گروه عمومی نسبت می‌دهد. شبیه‌سازی، ارسال و تکمیل فیزیکی متفاوت‌اند. تلاش مجدد همان شناسه، چاپ مجدد ایجاد نمی‌کند؛ اگر ارسال پس از اختلال نامعلوم شد، ابتدا صف چاپ را بررسی کنید و بی‌بررسی درخواست تازه نسازید. اطلاعات و فرم‌ها در بانک محلی و کلید فرم در فایل خصوصی داده نگهداری می‌شوند؛ برای انتقال کامل داده از پوشهٔ داده نیز پشتیبان بگیرید. بعد از ارتقا Ctrl+F5 بزنید.
 
-پس از ارتقا **Ctrl+F5** بزنید. آزمون‌های نرم‌افزاری با تأیید بصری یا سخت‌افزاری یکسان نیستند؛ بررسی بصری این انتشار به دلیل توقف ابزار کنترل مرورگر کامل نشده است.
+## Version 1.4.0 — web form designer and printing
 
+Admins open Web page designer → New web page, then choose title, language, enabled link, login requirement and printer status visibility. Fields support single-line digits, single-line text/numbers, Persian date YYYY/MM/DD, Gregorian date and HH:MM:SS time. Numeric/date inputs normalize Persian/Arabic digits and preserve leading zeros. Persian dates use Windows PersianCalendar validation including leap days; Today fills the browser's current Persian date.
 
-## Version 1.3.1 — persistent designer panes and top toolbar
+Each field has a unique ASCII key, label, fixed prefix, required flag and maximum length. Bind `{FieldKey}` in the design and `{@prefix:FieldKey}` for its configured prefix. Select 1–3 lines and comma-separated field keys per page, apply line layout, then open Design print template. This is the original editor with fonts, images, positions, frames and multiple pages. Line layout rebuilds text while retaining non-text elements. Return to web form before saving. Per-page long-text policies grow label length, shrink text at fixed length, shrink to line height while growing length, or keep font/length and omit the suffix. Physical tape width stays fixed. Shrink rejects text still too large at minimum font size; only the explicit omit policy truncates.
 
-Update completion now retries atomic state replacement across brief Windows sharing locks. Readers retain the complete previous state until replacement succeeds; persistent failures remain explicit.
+Save creates a unique link. For LAN users enable LAN forms and restart, then choose/correct the share base address for this Windows host and configured port. The Windows service must remain running, reachable and connected to its configured printer. Remote access exposes only shared form routes; management remains local. This is not automatic Internet hosting or storage of an app in printer memory. Internet deployment requires separate HTTPS routing restricted to form paths; do not expose the whole management panel through a proxy.
 
-On desktop, the properties column scrolls independently while the central preview and data remain available. The center has its own scrolling for large datasets. Rerendering label settings preserves both pane scroll positions. Narrow screens use normal page flow.
+Users open the link, log in if required using an account created under Users, fill fields, preview all pages and submit. Form login is independent of the global management login switch. Public clients cannot select templates, copies or printer settings; each submission prints one copy of each configured page. Disable or rotate links to revoke access.
 
-Click the Label properties, Elements or Selected element header to collapse/expand that card. Native summary controls support keyboard access. Each account's panel choices persist in this browser across rerenders.
+Reports retain actor/Public, time, job state, submitted counts and errors. Aggregate usage attributes these jobs to the actual actor or public group. Submission is not physical completion. A repeated request ID does not enqueue another job. An uncertain interrupted submission requires queue review before creating a fresh request. Forms/events live in the local database and the form cookie key is a private data-directory file; preserve the data folder for complete migration. Reload with Ctrl+F5 after upgrade.
 
-Print labels, Standalone printing, Save template, Save file and New are icon buttons beside the language selector. Hover shows the localized title; each has an accessible name. The large designer heading/description have been removed to raise the work area. The top toolbar remains visible while scrolling.
+## الإصدار ١٫٤٫٠ — تصميم صفحات ويب والطباعة من النماذج
 
-**Incomplete requirement: direct template and CSV transfer with no other software.** This release does not implement it. Experimental static-image LBX preparation and official Brother tool handoff retain the 1.3.0 limits: CSV is not dynamically bound to the image templates. The official mobile SDK documents transfer of BLF/PDZ created by Transfer Manager; it does not provide a Windows compiler or a specification for creating field-bound binary packages. Independent compilation/transfer requires a validated implementation and actual device testing. A print-port write or prepared ZIP is not storage of a template/database in printer memory. Automatic device status readback is also unsupported.
+يفتح المسؤول «تصميم صفحة ويب» ثم صفحة جديدة ويحدد العنوان واللغة وتفعيل الرابط واشتراط الدخول وإظهار حالة الطابعة. تدعم الحقول أرقاماً بسطر واحد ونصاً وأرقاماً بسطر واحد وتاريخاً فارسياً YYYY/MM/DD وتاريخاً ميلادياً ووقتاً HH:MM:SS. تُطبّع الأرقام الفارسية والعربية وتبقى الأصفار الأولى. يتحقق Windows PersianCalendar من التاريخ الفارسي والسنة الكبيسة ويملأ زر اليوم تاريخ المتصفح.
 
-Reload with **Ctrl+F5** after upgrading. Software checks do not establish browser or hardware acceptance. Visual inspection could not be completed because browser control was stopped by the automation tool.
+لكل حقل مفتاح ASCII فريد وعنوان وبادئة ثابتة وإلزام وحد أقصى للطول. الربط `{FieldKey}` والبادئة `{@prefix:FieldKey}`. اختر ١–٣ أسطر ومفاتيح مفصولة بفواصل لكل صفحة وطبّق التخطيط، ثم افتح تصميم قالب الطباعة: نفس المصمم الأصلي للخطوط والصور والمواضع والإطارات وتعدد الصفحات. يعيد تخطيط الأسطر بناء النص ويحفظ العناصر الأخرى. ارجع إلى النموذج واحفظ. لكل صفحة سياسة مستقلة: زيادة الطول أو تصغير النص مع طول ثابت أو تصغيره لارتفاع السطر مع زيادة الطول أو حفظ الحجم والطول وحذف النهاية الزائدة. عرض الشريط الفعلي ثابت. يُرفض النص الذي لا يلائم أصغر خط إلا إذا اختير حذف النهاية صراحة.
 
+يولد الحفظ رابطاً خاصاً. للشبكة المحلية فعّل الإتاحة وأعد التشغيل وحدد عنوان Windows والمنفذ الصحيح. يجب تشغيل الخدمة واتصالها بالطابعة وإمكان الوصول إليها. تُتاح مسارات النماذج فقط وتبقى الإدارة محلية. ليست استضافة إنترنت تلقائية ولا نقل تطبيق لذاكرة الطابعة. تتطلب الإتاحة عبر الإنترنت HTTPS وتوجيه مسارات النموذج وحدها؛ لا تنشر لوحة الإدارة كاملة خلف وكيل عام.
 
-## الإصدار ١٫٣٫١ — أعمدة تصميم مستقلة وشريط أدوات علوي
+يفتح المستخدم الرابط ويسجل الدخول عند الطلب بحساب أُنشئ في إعدادات المستخدمين، ثم يملأ الحقول ويعاين الصفحات ويطبع. اشتراط الدخول مستقل عن دخول لوحة الإدارة. لا يختار المستخدم العام القالب أو النسخ أو إعدادات الطابعة؛ كل إرسال يطبع نسخة واحدة من كل صفحة. يمكن تعطيل الرابط أو تدويره لإبطاله.
 
-أُصلح تسجيل نتيجة التحديث عند قفل ملف الحالة مؤقتاً في Windows، باستبدال ذري ومحاولات محدودة. تبقى الحالة السابقة كاملة وتُعرض الأخطاء المستمرة.
+تُحفظ هوية المستخدم أو Public والوقت والحالة وعدد الإرسال والأخطاء، وتُنسب الإحصاءات العامة للفاعل الصحيح. الإرسال ليس اكتمالاً فعلياً. لا يعيد معرّف الطلب نفسه إنشاء الطباعة؛ راجع القائمة قبل إنشاء طلب جديد عند غموض النتيجة. تُحفظ النماذج والسجل في قاعدة البيانات ومفتاح النموذج بملف خاص في مجلد البيانات؛ احتفظ بالمجلد عند النقل. حدّث المتصفح بـ Ctrl+F5 بعد الترقية.
 
-في سطح المكتب يتمرر عمود الخصائص مستقلاً وتبقى المعاينة ومصادر البيانات في العمود الأوسط، وله تمرير خاص للبيانات الطويلة. تبقى مواضع التمرير بعد تغيير إعدادات الملصق. تستخدم الشاشات الصغيرة تدفق الصفحة الطبيعي.
-
-انقر عنوان خصائص الملصق أو عناصر التصميم أو العنصر المحدد لطي البطاقة وفتحها. تدعم العناوين لوحة المفاتيح، وتُحفظ اختيارات كل حساب في المتصفح وتبقى بعد تحديث العرض.
-
-انتقلت أوامر طباعة الملصقات والطباعة المستقلة وحفظ القالب وحفظ الملف وجديد إلى أيقونات بجانب اختيار اللغة. يعرض مرور المؤشر شرحاً باللغة الحالية ولها أسماء لقارئ الشاشة. أُزيل العنوان الكبير والوصف لرفع مساحة التصميم ويبقى الشريط العلوي متاحاً أثناء التمرير.
-
-**متطلب غير مكتمل: نقل القالب وCSV مباشرة دون أي برنامج آخر.** لا ينفذه هذا الإصدار. تبقى حدود LBX المصوّر التجريبي وفتح أدوات Brother كما في ١٫٣٫٠؛ CSV غير مرتبط بصور القوالب ديناميكياً. يوثق SDK المحمول نقل BLF/PDZ المنشأة ببرنامج Transfer Manager ولا يقدم مترجماً لـ Windows أو مواصفة لإنشاء الحزم الثنائية المرتبطة بالحقول. يلزم تنفيذ موثوق واختبار الجهاز الفعلي. إرسال ملف إلى منفذ الطباعة أو تجهيز ZIP لا يعني تخزين القالب وقاعدة البيانات في الذاكرة. لا يُدعم استرجاع حالة الجهاز آلياً.
-
-حدّث المتصفح بـ **Ctrl+F5** بعد الترقية. اختبارات البرمجيات ليست اعتماداً بصرياً أو عتادياً؛ لم يكتمل الفحص البصري بسبب إيقاف أداة التحكم بالمتصفح.
-
-
-[Brother transfer API](https://support.brother.com/g/s/es/htmldoc/mobilesdk/reference/android/printer.html#transfer) · [Brother file creation](https://support.brother.com/g/s/es/dev/en/setting/transfer_file/index.html)

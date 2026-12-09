@@ -14,3 +14,5 @@
 @media print{.editor-stage-grid{height:auto!important}.editor-stage{overflow:visible}.editor-inspector{display:none}}
 
 .topbar>.breadcrumb{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.top-actions{max-width:100%}@media(min-width:851px){.top-actions{flex-shrink:0}}
+
+.public-form{max-width:680px;margin:32px auto;padding:24px}.public-form h1{margin-bottom:20px}.public-form img{max-width:100%;margin-top:20px}.public-form #message{margin-block:18px}.public-form input{font-size:16px}

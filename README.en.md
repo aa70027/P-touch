@@ -1,4 +1,18 @@
-# Cable Label Studio — 1.3.1
+# Cable Label Studio — 1.4.0
+
+## Version 1.4.0 — web form designer and printing
+
+Current limits per form: 30 fields, 20 pages and up to 500 characters per input; the default input limit is 100 characters.
+
+Admins open Web page designer → New web page, then choose title, language, enabled link, login requirement and printer status visibility. Fields support single-line digits, single-line text/numbers, Persian date YYYY/MM/DD, Gregorian date and HH:MM:SS time. Numeric/date inputs normalize Persian/Arabic digits and preserve leading zeros. Persian dates use Windows PersianCalendar validation including leap days; Today fills the browser's current Persian date.
+
+Each field has a unique ASCII key, label, fixed prefix, required flag and maximum length. Bind `{FieldKey}` in the design and `{@prefix:FieldKey}` for its configured prefix. Select 1–3 lines and comma-separated field keys per page, apply line layout, then open Design print template. This is the original editor with fonts, images, positions, frames and multiple pages. Line layout rebuilds text while retaining non-text elements. Return to web form before saving. Per-page long-text policies grow label length, shrink text at fixed length, shrink to line height while growing length, or keep font/length and omit the suffix. Physical tape width stays fixed. Shrink rejects text still too large at minimum font size; only the explicit omit policy truncates.
+
+Save creates a unique link. For LAN users enable LAN forms and restart, then choose/correct the share base address for this Windows host and configured port. The Windows service must remain running, reachable and connected to its configured printer. Remote access exposes only shared form routes; management remains local. This is not automatic Internet hosting or storage of an app in printer memory. Internet deployment requires separate HTTPS routing restricted to form paths; do not expose the whole management panel through a proxy.
+
+Users open the link, log in if required using an account created under Users, fill fields, preview all pages and submit. Form login is independent of the global management login switch. Public clients cannot select templates, copies or printer settings; each submission prints one copy of each configured page. Disable or rotate links to revoke access.
+
+Reports retain actor/Public, time, job state, submitted counts and errors. Aggregate usage attributes these jobs to the actual actor or public group. Submission is not physical completion. A repeated request ID does not enqueue another job. An uncertain interrupted submission requires queue review before creating a fresh request. Forms/events live in the local database and the form cookie key is a private data-directory file; preserve the data folder for complete migration. Reload with Ctrl+F5 after upgrade.
 
 ## Version 1.3.1 — persistent designer panes and top toolbar
 
@@ -50,7 +64,7 @@ Out-of-area preview errors include a Move content to the center of tape width bu
 
 **Destination after sending:** The Print dialog offers two buttons: Print queue page or Stay on this page. The preference is remembered for the current user in that browser. Staying preserves the designer and selection, while a small five-second notification reports submission success, simulation completion, failure or cancellation. Submission success is not hardware-confirmed completion. Live status, cancellation and Next record remain available in the designer, including confirm-each-record mode. Status reconnection never resends print data.
 
-Install/upgrade using `CableLabelStudio-1.3.1-Setup.exe`, or the repaired in-app updater. The 1.1.1 HTTPS fix remains included. Users of the affected 1.1.0 package may manually upgrade directly to 1.2.0. Development additionally uses Node's built-in test runner for the print-dialog tests; the installed application does not require Node.
+Install/upgrade using `CableLabelStudio-1.4.0-Setup.exe`, or the repaired in-app updater. The 1.1.1 HTTPS fix remains included. Users of the affected 1.1.0 package may manually upgrade directly to 1.2.0. Development additionally uses Node's built-in test runner for the print-dialog tests; the installed application does not require Node.
 
 In per-record confirmation mode, use the inline Next record button or `Ctrl+Enter` inside the designer. After an in-app upgrade, reload the browser page once with `F5` to load the new interface.
 
@@ -65,7 +79,7 @@ An offline Windows application with a browser interface for designing and submit
 
 ## Installation and maintenance
 
-Run `CableLabelStudio-1.3.1-Setup.exe`. Choose English, Persian or Arabic, select New installation and choose a dedicated installation folder. The wizard displays progress, SHA-256 verification and a saved operation log. Launch the desktop or Start menu shortcut. The default URL is `http://127.0.0.1:8765` and no login is required initially.
+Run `CableLabelStudio-1.4.0-Setup.exe`. Choose English, Persian or Arabic, select New installation and choose a dedicated installation folder. The wizard displays progress, SHA-256 verification and a saved operation log. Launch the desktop or Start menu shortcut. The default URL is `http://127.0.0.1:8765` and no login is required initially.
 
 The package targets Windows 10/11 x64 and bundles Python. The wizard uses Windows .NET Framework 4.7.2 or later. Installation is per Windows user; choosing a protected installation folder may require appropriate Windows permissions. The application binds only to loopback, not the LAN.
 

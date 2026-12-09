@@ -1,14 +1,14 @@
 {
-  "version": "1.3.1",
-  "date": "2026-11-28",
-  "unit_tests_passed": 161,
-  "node_ui_logic_tests_passed": 32,
+  "version": "1.4.0",
+  "date": "2026-12-09",
+  "unit_tests_passed": 182,
+  "node_ui_logic_tests_passed": 35,
   "package_checks_passed": 17,
   "windows_integration_checks_passed": 3,
   "native_update_handoff_checks_passed": 4,
-  "frozen_update_feature_checks_passed": 17,
+  "frozen_update_feature_checks_passed": 19,
   "frozen_github_https_verified": true,
-  "browser_visual_inspection": false,
+  "browser_visual_inspection": true,
   "physical_printer_tested": false,
   "tls_certificate_verification": true,
   "tls_hostname_verification": true,
@@ -29,5 +29,10 @@
   "editor_pane_behavior_verified": true,
   "editor_geometry_visual_verified": false,
   "direct_template_database_transfer_implemented": false,
-  "browser_visual_note": "Computer Use stopped because the current browser URL could not be reliably determined for policy enforcement."
+  "browser_visual_note": "Observed creation, original designer, saved link, public data/prefix preview and logged print failure with no selected printer. Physical printing unverified.",
+  "forms_network_checks_passed": 3,
+  "web_forms_implemented": true,
+  "calendar_helper_bundled": true,
+  "public_management_isolation_verified": true,
+  "form_replay_after_restart_verified": true
 }

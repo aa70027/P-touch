@@ -59,6 +59,23 @@ def element_image(element, row, assets, persian_digits=False):
         stroke = 1 if element.bold and element.font not in SYSTEM_FONTS else 0
         box = probe.multiline_textbbox((0, 0), text or ' ', font=font, spacing=2*SCALE, stroke_width=stroke, **opts)
         tw, th = math.ceil(box[2]-box[0]), math.ceil(box[3]-box[1])
+        if element.overflow=='shrink':
+            size=element.size
+            while (w and tw>w+1 or th>h+1) and size>3:
+                size=max(3,size-.5);font=get_font(element.font,size,element.bold,assets)
+                box=probe.multiline_textbbox((0,0),text or ' ',font=font,spacing=2*SCALE,stroke_width=stroke,**opts)
+                tw,th=math.ceil(box[2]-box[0]),math.ceil(box[3]-box[1])
+        if element.overflow=='clip' and (w and tw>w+1 or th>h+1):
+            # Keep the logical beginning, including RTL text; never print hidden suffixes.
+            full=text;low,high=0,len(text)
+            while low<high:
+                middle=(low+high+1)//2
+                measured=probe.multiline_textbbox((0,0),full[:middle] or ' ',font=font,spacing=2*SCALE,stroke_width=stroke,**opts)
+                if (not w or measured[2]-measured[0]<=w+1) and measured[3]-measured[1]<=h+1:low=middle
+                else:high=middle-1
+            text=full[:low]
+            box=probe.multiline_textbbox((0,0),text or ' ',font=font,spacing=2*SCALE,stroke_width=stroke,**opts)
+            tw,th=(math.ceil(box[2]-box[0]),math.ceil(box[3]-box[1])) if text else (0,0)
         w = w or max(1, tw + 2*SCALE)
         if tw > w + 1 or th > h + 1:
             raise ValueError('TEXT_OVERFLOW:' + element.id)

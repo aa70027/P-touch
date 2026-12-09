@@ -1,0 +1,1 @@
+using System;using System.Globalization;class CalendarWorker{static int Main(string[] a){try{if(a.Length!=3)return 1;new PersianCalendar().ToDateTime(Int32.Parse(a[0]),Int32.Parse(a[1]),Int32.Parse(a[2]),0,0,0,0);return 0;}catch{return 1;}}}

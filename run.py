@@ -60,7 +60,7 @@ def main():
     port=args.port or settings.port
     if not 1024<=port<=65535:
         raise ValueError('INVALID_PORT')
-    config=uvicorn.Config(app,host='127.0.0.1',port=port,log_level='warning',access_log=False)
+    config=uvicorn.Config(app,host='0.0.0.0' if settings.web_forms_lan else '127.0.0.1',port=port,log_level='warning',access_log=False)
     server=uvicorn.Server(config)
     def halt():
         server.should_exit=True

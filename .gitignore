@@ -12,6 +12,8 @@ release/
 build-assets/
 build-assets-wizard-test.exe
 
+form-key.bin
+
 .env
 .env.*
 *.sqlite

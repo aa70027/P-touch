@@ -1,4 +1,4 @@
-"""Smoke-test release 1.3.1 features using only the frozen application server."""
+"""Smoke-test release 1.4.0 features using only the frozen application server."""
 import io
 import re
 import csv
@@ -35,14 +35,32 @@ try:
         except Exception:time.sleep(.2)
     else:raise AssertionError('Frozen app did not start')
     headers['X-CSRF-Token']=boot['csrf']
-    assert boot['version']=='1.3.1' and boot['creator']=='Amir Rahimi' and boot['license']=='MIT'
+    assert boot['version']=='1.4.0' and boot['creator']=='Amir Rahimi' and boot['license']=='MIT'
     checks.append('frozen version, creator, project and MIT metadata')
     with urllib.request.urlopen(f'http://127.0.0.1:{port}/') as response:index=response.read().decode()
     scripts=re.findall(r'<script defer src="([^"]+)"',index)
-    assert len(scripts)==7 and any('/editor.js?' in name for name in scripts)
+    assert len(scripts)==8 and any('/editor.js?' in name for name in scripts)
     for script in scripts:
         with urllib.request.urlopen(f'http://127.0.0.1:{port}'+script) as response:assert response.status==200 and len(response.read())>100
-    checks.append('frozen package serves all seven UI modules including the designer toolbar and panels')
+    checks.append('frozen package serves all eight UI modules including the designer toolbar and panels')
+    import http.cookiejar
+    form=api('/api/web-forms',{'name':'Frozen form','document':Document(pages=[Label(elements=[Element(text='{@prefix:Code}{Code}',y=5)])]).model_dump(),'fields':[{'key':'Code','label':'Code','prefix':'CAB-'},{'key':'Date','label':'Date','type':'jalali'}],'pages':[{'lines':1,'overflow':'auto'}],'show_status':False})
+    public=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+    public_url=f'http://127.0.0.1:{port}/api/forms-public/'+form['token']
+    with public.open(public_url) as response:form_boot=json.load(response)
+    def public_post(action,values):
+        request=urllib.request.Request(public_url+'/'+action,data=json.dumps({'values':values,'request_id':'a'*32}).encode(),headers={'Content-Type':'application/json','X-Studio-Request':'1','X-CSRF-Token':form_boot['csrf']})
+        with public.open(request) as response:return json.load(response)
+    assert (app.parent/'CableLabelStudio-Calendar.exe').is_file()
+    assert public_post('preview',{'Code':'123','Date':'1403/12/30'})['pages'][0]['image'].startswith('data:image/png')
+    checks.append('frozen shared form previews data/prefix and validates Persian leap date using bundled Windows calendar helper')
+    failed=public_post('print',{'Code':'123','Date':'1403/12/30'})
+    assert failed['error']=='PRINT_FAILED' and public_post('print',{'Code':'123','Date':'1403/12/30'})['id']==failed['id']
+    assert len(api('/api/web-form-reports'))==1
+    try:public.open(public_url+'/printer');raise AssertionError('Hidden status exposed')
+    except urllib.error.HTTPError as error:assert error.code==403
+    checks.append('frozen public print failure is reported once, replay is safe and hidden printer status is denied')
+
 
     rows=api('/api/data/read',{'source':item['id'],'sheets':['First','Second']})['records']
     assert len(rows)==2 and rows[0]['_sheet']=='First' and rows[0]['_sheet_value']=='also-keep' and rows[0]['_sheet_value_2']=='keep'
@@ -160,7 +178,8 @@ try:
     checks.append('file-specific cuts and Persian digits survive a real process restart')
     workbook=load_workbook(source);assert workbook['Status']['B2'].value=='OK' and workbook['Status']['B3'].value=='OK';workbook.close()
     assert len(api(status_url+'/history'))==2 and any(r['id']==bundle['id'] for r in api('/api/standalone'))
-    checks.append('original statuses, backups and prepared native bundles survive a real process restart')
+    assert len(api('/api/web-form-reports'))==1 and public_post('print',{'Code':'123','Date':'1403/12/30'})['id']==failed['id']
+    checks.append('original statuses, backups, native bundles and replay-safe web forms survive a real process restart')
 
 finally:
     subprocess.run([str(app),'--data-dir',str(data),'--stop'],creationflags=subprocess.CREATE_NO_WINDOW,timeout=20)

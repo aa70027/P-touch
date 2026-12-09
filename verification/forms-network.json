@@ -1,0 +1,8 @@
+{
+  "passed": true,
+  "checks": [
+    "frozen opt-in server accepts shared form over its LAN interface",
+    "remote management and private scripts remain forbidden",
+    "public form metadata is available on the LAN interface"
+  ]
+}

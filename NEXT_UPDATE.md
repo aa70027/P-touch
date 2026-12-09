@@ -92,3 +92,12 @@ Software tests distinguish queued/submitted/simulated results from physical prin
 Sources: https://support.brother.com/g/s/es/htmldoc/mobilesdk/reference/android/printer.html#transfer and https://support.brother.com/g/s/es/dev/en/setting/transfer_file/index.html
 
 - [x] Retry atomic update state replacement under transient Windows reader/scanner contention without deleting the old state; preserve persistent error reporting.
+
+## Version 1.4.0 — 2026-12-09
+
+- [x] Shared web print form CRUD, enabled/revoked links, optional login and printer state.
+- [x] Original designer with 1–3 lines and overflow settings per page; typed field validation and prefixes.
+- [x] Guest/authenticated actor reports, durable reservation before queueing and request replay protection.
+- [x] LAN forms opt-in with local-only management routes; no automatic firewall/proxy changes.
+- [x] Browser walkthrough of creation, original editor, save/link, public preview and logged print failure with no configured printer.
+- [ ] Physical printer acceptance; no hardware success claimed.
