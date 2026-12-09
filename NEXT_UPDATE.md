@@ -101,3 +101,10 @@ Sources: https://support.brother.com/g/s/es/htmldoc/mobilesdk/reference/android/
 - [x] LAN forms opt-in with local-only management routes; no automatic firewall/proxy changes.
 - [x] Browser walkthrough of creation, original editor, save/link, public preview and logged print failure with no configured printer.
 - [ ] Physical printer acceptance; no hardware success claimed.
+
+## Version 1.4.1
+
+- [x] Per-field 12/24-hour display/print validation and compatible history conversion.
+- [x] Local Gregorian/Persian today and current-time defaults; saved values override defaults, with Today/Now controls.
+- [x] Durable account/form or visitor/form last values with CSRF and account-context binding.
+- [x] Green/red/amber printer state and 15-second polling honoring visibility.

@@ -1,4 +1,10 @@
-# Cable Label Studio — 1.4.0
+# Cable Label Studio — 1.4.1
+
+## Version 1.4.1 — time format, defaults and remembered inputs
+
+Admins choose 12-hour (AM/PM) or 24-hour format for each time field. Display and printed text follow the choice; midnight is 12 AM and noon 12 PM. Without saved history, Persian/Gregorian dates default to today and time to the user's current local time. Today/Now refreshes these values.
+
+Valid inputs are saved to the application database while editing, previewing or printing; printing is not required. Saved values, including explicit blanks, take precedence over today/now defaults. History is scoped by form and account; anonymous visitors see only their browser identity's values. A stale form cannot save into a newly switched account. Incompatible field type changes discard restored values; 12/24 format changes convert saved times. Clearing visitor cookies creates a new anonymous identity. Online is green, offline/connection error red, and unconfirmed amber. Status refreshes every 15 seconds and respects the admin's visibility setting. Reload with Ctrl+F5 after upgrading.
 
 ## Version 1.4.0 — web form designer and printing
 
@@ -64,7 +70,7 @@ Out-of-area preview errors include a Move content to the center of tape width bu
 
 **Destination after sending:** The Print dialog offers two buttons: Print queue page or Stay on this page. The preference is remembered for the current user in that browser. Staying preserves the designer and selection, while a small five-second notification reports submission success, simulation completion, failure or cancellation. Submission success is not hardware-confirmed completion. Live status, cancellation and Next record remain available in the designer, including confirm-each-record mode. Status reconnection never resends print data.
 
-Install/upgrade using `CableLabelStudio-1.4.0-Setup.exe`, or the repaired in-app updater. The 1.1.1 HTTPS fix remains included. Users of the affected 1.1.0 package may manually upgrade directly to 1.2.0. Development additionally uses Node's built-in test runner for the print-dialog tests; the installed application does not require Node.
+Install/upgrade using `CableLabelStudio-1.4.1-Setup.exe`, or the repaired in-app updater. The 1.1.1 HTTPS fix remains included. Users of the affected 1.1.0 package may manually upgrade directly to 1.2.0. Development additionally uses Node's built-in test runner for the print-dialog tests; the installed application does not require Node.
 
 In per-record confirmation mode, use the inline Next record button or `Ctrl+Enter` inside the designer. After an in-app upgrade, reload the browser page once with `F5` to load the new interface.
 
@@ -79,7 +85,7 @@ An offline Windows application with a browser interface for designing and submit
 
 ## Installation and maintenance
 
-Run `CableLabelStudio-1.4.0-Setup.exe`. Choose English, Persian or Arabic, select New installation and choose a dedicated installation folder. The wizard displays progress, SHA-256 verification and a saved operation log. Launch the desktop or Start menu shortcut. The default URL is `http://127.0.0.1:8765` and no login is required initially.
+Run `CableLabelStudio-1.4.1-Setup.exe`. Choose English, Persian or Arabic, select New installation and choose a dedicated installation folder. The wizard displays progress, SHA-256 verification and a saved operation log. Launch the desktop or Start menu shortcut. The default URL is `http://127.0.0.1:8765` and no login is required initially.
 
 The package targets Windows 10/11 x64 and bundles Python. The wizard uses Windows .NET Framework 4.7.2 or later. Installation is per Windows user; choosing a protected installation folder may require appropriate Windows permissions. The application binds only to loopback, not the LAN.
 

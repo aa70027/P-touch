@@ -106,3 +106,7 @@ The native update-handoff test exposed transient Windows File.Replace failure af
 ## Release 1.4.0 — Web forms
 
 Software cases cover guest and authenticated submissions, hidden schema/status gates, per-actor aggregates, one-shot multi-page requests, unknown field/date/time rejection, fixed/automatic/shrink/clip rendering, CSRF, remote management denial, revoked links, private results, replay with changed data rejection and durable prequeue reservations. Browser walkthrough verified form creation, the original editor, save/link, public preview and logged failure with no selected printer. These do not certify physical output. Calendar validation uses a bundled C# PersianCalendar helper, also exercised from the frozen HTTP server.
+
+## Release 1.4.1
+
+Time-format tests cover midnight/noon, AM/PM validation and history conversion. Browser logic cases cover local Gregorian/Persian defaults, saved blank/value precedence, escaped restored values and locale-independent time controls. API cases cover visitor/account/form isolation, stale account-context rejection, CSRF, schema changes and saving without print submission. Color classes distinguish reachable, offline/error and unknown; hidden status remains gated.
