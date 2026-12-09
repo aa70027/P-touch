@@ -8,10 +8,11 @@ import re
 import secrets
 import socket
 import time
+import threading
 from typing import Literal
 from fastapi import Depends, Request, HTTPException
 from fastapi.responses import FileResponse, JSONResponse
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, model_validator, ConfigDict, StrictBool
 from .models import Document, PrintRequest
 from .render import render_label, png_bytes
 
@@ -37,6 +38,11 @@ class WebForm(BaseModel):
     enabled:bool=True
     login_required:bool=False
     show_status:bool=True
+    allow_font_size:bool=False
+    allow_bold:bool=False
+    allow_underline:bool=False
+    allow_copies:bool=False
+    max_copies:int=Field(100,ge=1,le=1000)
     language:Literal['fa','en','ar']='fa'
     @model_validator(mode='after')
     def valid(self):
@@ -48,9 +54,32 @@ class WebForm(BaseModel):
                 if len(keys)!=policy.lines or any(key not in {f.key for f in self.fields} for key in keys):raise ValueError('INVALID_LINE_FIELD_MAPPING')
         return self
 
+class FormOptions(BaseModel):
+    model_config=ConfigDict(extra='forbid')
+    font_size:float|None=Field(None,ge=3,le=96,allow_inf_nan=False,strict=True)
+    bold:StrictBool|None=None
+    underline:StrictBool|None=None
+    copies:int|None=Field(None,ge=1,le=1000,strict=True)
+
 class Submission(BaseModel):
     values:dict[str,str]
     request_id:str=Field(pattern=r'^[a-f0-9]{32}$')
+    options:FormOptions=Field(default_factory=FormOptions)
+
+def allowed_options(form):
+    return {key for key in ('font_size','bold','underline','copies') if getattr(form,'allow_'+key)}
+
+def checked_options(form,options):
+    data=options.model_dump(exclude_none=True)
+    if set(data)-allowed_options(form):raise ValueError('FORM_OPTION_NOT_ALLOWED')
+    if data.get('copies',1)>form.max_copies:raise ValueError('FORM_COPIES_LIMIT')
+    return data
+
+def submission_hash(value):
+    options=value.options.model_dump(exclude_none=True)
+    # Keep replay compatibility for requests created before print options existed.
+    data={'values':value.values,'options':options} if options else value.values
+    return hashlib.sha256(json.dumps(data,sort_keys=True,ensure_ascii=False).encode()).hexdigest()
 
 DIGITS=str.maketrans('۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩','01234567890123456789')
 def format_time(value,source,target):
@@ -87,13 +116,15 @@ def values_for(form,values):
         row['@prefix:'+field.key]=field.prefix
     return row
 
-def prepared_document(form):
+def prepared_document(form,options=None):
     doc=form.document.model_copy(deep=True)
     for page,policy in zip(doc.pages,form.pages):
         page.repeat=1
         page.auto_length=policy.overflow in ('auto','shrink_auto')
         for element in page.elements:
             if element.type!='text':continue
+            for key,setting in (options or {}).items():
+                if key!='copies':setattr(element,'size' if key=='font_size' else key,setting)
             element.overflow='shrink' if policy.overflow in ('shrink','shrink_auto') else 'clip' if policy.overflow=='clip' else 'error'
             if not page.auto_length and element.rotation==0:
                 element.w=max(.1,min(element.w or 1000,page.length-max(2,page.margin_before)-max(2,page.margin_after)-element.x))
@@ -108,10 +139,13 @@ def register_web_forms(app,store,admin,assets_for,print_job,printer_status,root)
     secret=secret_file.read_bytes()
     if len(secret)!=32:raise ValueError('FORM_KEY_INVALID')
     limits={}
+    status_lock=threading.Lock()
+    status_cache={}
     with store.connect() as db:db.execute('INSERT OR IGNORE INTO users VALUES(?,?,?,?,?,?,?)',('web-public','Public (web forms)',None,'user','{}',0,time.time()))
     with store.connect() as db:
         db.executescript('''
         CREATE TABLE IF NOT EXISTS form_last_values(form_id TEXT NOT NULL,scope TEXT NOT NULL,data TEXT NOT NULL,PRIMARY KEY(form_id,scope));
+        CREATE TABLE IF NOT EXISTS form_preferences(form_id TEXT NOT NULL,scope TEXT NOT NULL,data TEXT NOT NULL,PRIMARY KEY(form_id,scope));
         CREATE TABLE IF NOT EXISTS web_forms(id TEXT PRIMARY KEY,token TEXT UNIQUE NOT NULL,owner TEXT NOT NULL,data TEXT NOT NULL,updated REAL NOT NULL);
         CREATE TABLE IF NOT EXISTS form_prints(id TEXT PRIMARY KEY,form_id TEXT NOT NULL,visitor TEXT NOT NULL,actor TEXT,username TEXT NOT NULL,request_id TEXT NOT NULL,job TEXT,error TEXT,created REAL NOT NULL,UNIQUE(form_id,visitor,request_id));
         ''')
@@ -159,11 +193,21 @@ def register_web_forms(app,store,admin,assets_for,print_job,printer_status,root)
                 result[field.key]=values_for(partial,{field.key:value})[field.key]
             except ValueError:pass
         return result
+    def preferences(item,v,user):
+        with store.connect() as db:record=db.execute('SELECT data FROM form_preferences WHERE form_id=? AND scope=?',(item['id'],scope(v,user))).fetchone()
+        saved=json.loads(record['data']) if record else {}
+        result={}
+        for key in allowed_options(item['form']):
+            if key not in saved:continue
+            try:result.update(checked_options(item['form'],FormOptions(**{key:saved[key]})))
+            except ValueError:pass
+        return result
     @app.post('/api/forms-public/{token}/values')
     def save_values(token:str,value:Submission,request:Request):
         item,v,user,_=public(token,request,True)
         if not hmac.compare_digest(request.headers.get('x-form-identity',''),identity(item,v,user)):raise HTTPException(409,'FORM_ACCOUNT_CHANGED_RELOAD')
         if set(value.values)-{f.key for f in item['form'].fields}:raise ValueError('UNKNOWN_FORM_FIELD')
+        options=checked_options(item['form'],value.options)
         with app.state.operations:
             with store.connect() as db:
                 old=db.execute('SELECT data FROM form_last_values WHERE form_id=? AND scope=?',(item['id'],scope(v,user))).fetchone()
@@ -175,6 +219,10 @@ def register_web_forms(app,store,admin,assets_for,print_job,printer_status,root)
                     except ValueError:continue
                     data[field.key]={'value':valid,'type':field.type,'time_format':field.time_format}
                 db.execute('INSERT INTO form_last_values VALUES(?,?,?) ON CONFLICT(form_id,scope) DO UPDATE SET data=excluded.data',(item['id'],scope(v,user),json.dumps(data,ensure_ascii=False)))
+                old_options=db.execute('SELECT data FROM form_preferences WHERE form_id=? AND scope=?',(item['id'],scope(v,user))).fetchone()
+                settings=json.loads(old_options['data']) if old_options else {}
+                settings.update(options)
+                db.execute('INSERT INTO form_preferences VALUES(?,?,?) ON CONFLICT(form_id,scope) DO UPDATE SET data=excluded.data',(item['id'],scope(v,user),json.dumps(settings)))
         return {'saved':True}
     def output(item):return {'id':item['id'],'token':item['token'],'form':item['form'].model_dump(),'path':'/f/'+item['token']}
     @app.get('/api/web-form-network')
@@ -218,6 +266,12 @@ def register_web_forms(app,store,admin,assets_for,print_job,printer_status,root)
         if not form.enabled:raise KeyError('FORM_DISABLED')
         v=visitor(request);session=store.session(request.cookies.get('studio_session',''));user=session[0] if session else None
         response=JSONResponse(dict(name=form.name,fields=[f.model_dump() for f in form.fields] if not form.login_required or user else [],language=form.language,show_status=form.show_status,login_required=form.login_required,authenticated=bool(user),history_key=identity(item,v,user),last_values=history(item,v,user) if not form.login_required or user else {},csrf=csrf(v,token)))
+        visible=not form.login_required or user
+        first=next((e for p in form.document.pages for e in p.elements if e.type=='text'),None)
+        defaults={'font_size':first.size if first else 12,'bold':first.bold if first else False,'underline':first.underline if first else False,'copies':1}
+        body=json.loads(response.body)
+        body.update(permissions={key:key in allowed_options(form) for key in defaults} if visible else {},options=({key:defaults[key] for key in allowed_options(form)}|preferences(item,v,user)) if visible else {},max_copies=form.max_copies if visible else 1)
+        response=JSONResponse(body)
         response.set_cookie('form_visitor',v,httponly=True,samesite='strict',secure=request.url.scheme=='https',max_age=31536000)
         response.headers['Cache-Control']='no-store';return response
     @app.post('/api/forms-public/{token}/login')
@@ -233,10 +287,17 @@ def register_web_forms(app,store,admin,assets_for,print_job,printer_status,root)
     def printer(token:str,request:Request):
         item,*_=public(token,request)
         if not item['form'].show_status:raise HTTPException(403,'STATUS_HIDDEN')
-        state=printer_status(store.settings());return {'state':state['state']}
+        settings=store.settings();key=settings.model_dump_json()
+        # Share a short probe result across visitors and never overlap device probes.
+        with status_lock:
+            if status_cache.get('key')!=key or time.monotonic()-status_cache.get('at',0)>=2:
+                state=printer_status(settings)
+                status_cache.update(key=key,at=time.monotonic(),result={'state':state['state'],'checked_at':time.time()})
+            result=dict(status_cache['result'])
+        return JSONResponse(result,headers={'Cache-Control':'no-store, max-age=0'})
     @app.post('/api/forms-public/{token}/{action}')
     def submit(token:str,action:str,value:Submission,request:Request):
-        item,v,user,owner=public(token,request,True);form=item['form'];row=values_for(form,value.values);doc=prepared_document(form)
+        item,v,user,owner=public(token,request,True);form=item['form'];row=values_for(form,value.values);options=checked_options(form,value.options);doc=prepared_document(form,options)
         if action=='preview':
             previews=[]
             for page in doc.pages:
@@ -248,13 +309,13 @@ def register_web_forms(app,store,admin,assets_for,print_job,printer_status,root)
             with store.connect() as db:
                 old=db.execute('SELECT * FROM form_prints WHERE form_id=? AND visitor=? AND request_id=?',(item['id'],v,value.request_id)).fetchone()
                 if old:
-                    if old['input_hash']!=hashlib.sha256(json.dumps(value.values,sort_keys=True,ensure_ascii=False).encode()).hexdigest():raise HTTPException(409,'REQUEST_ID_REUSED_WITH_DIFFERENT_VALUES')
+                    if old['input_hash']!=submission_hash(value):raise HTTPException(409,'REQUEST_ID_REUSED_WITH_DIFFERENT_VALUES')
                     return {'id':old['id'],'job':old['job'],'error':'PRINT_FAILED' if old['error'] else None,'uncertain':not old['job'] and not old['error']}
                 if db.execute('SELECT count(*) FROM form_prints WHERE visitor=? AND created>?',(v,time.time()-60)).fetchone()[0]>=10:raise HTTPException(429,'PRINT_RATE_LIMIT')
             ident=secrets.token_hex(16);job=None;error=None
-            input_hash=hashlib.sha256(json.dumps(value.values,sort_keys=True,ensure_ascii=False).encode()).hexdigest()
+            input_hash=submission_hash(value)
             with store.connect() as db:db.execute('INSERT INTO form_prints VALUES(?,?,?,?,?,?,?,?,?,?)',(ident,item['id'],v,user['id'] if user else None,user['username'] if user else 'Public',value.request_id,None,None,time.time(),input_hash))
-            try:job=print_job(PrintRequest(documents=[doc],records=[row]),owner)['id']
+            try:job=print_job(PrintRequest(documents=[doc],records=[row],copies=options.get('copies',1)),owner)['id']
             except (ValueError,HTTPException) as exc:error=str(exc)
             with store.connect() as db:db.execute('UPDATE form_prints SET job=?,error=? WHERE id=?',(job,error,ident))
             store.audit(user['id'] if user else None,'web_form.print',ident)
