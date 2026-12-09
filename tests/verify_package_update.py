@@ -1,4 +1,4 @@
-"""Smoke-test release 1.4.1 features using only the frozen application server."""
+"""Smoke-test release 1.4.2 features using only the frozen application server."""
 import io
 import re
 import csv
@@ -35,7 +35,7 @@ try:
         except Exception:time.sleep(.2)
     else:raise AssertionError('Frozen app did not start')
     headers['X-CSRF-Token']=boot['csrf']
-    assert boot['version']=='1.4.1' and boot['creator']=='Amir Rahimi' and boot['license']=='MIT'
+    assert boot['version']=='1.4.2' and boot['creator']=='Amir Rahimi' and boot['license']=='MIT'
     checks.append('frozen version, creator, project and MIT metadata')
     with urllib.request.urlopen(f'http://127.0.0.1:{port}/') as response:index=response.read().decode()
     scripts=re.findall(r'<script defer src="([^"]+)"',index)
@@ -44,16 +44,24 @@ try:
         with urllib.request.urlopen(f'http://127.0.0.1:{port}'+script) as response:assert response.status==200 and len(response.read())>100
     checks.append('frozen package serves all eight UI modules including the designer toolbar and panels')
     import http.cookiejar
-    form=api('/api/web-forms',{'name':'Frozen form','document':Document(pages=[Label(elements=[Element(text='{@prefix:Code}{Code}',y=5)])]).model_dump(),'fields':[{'key':'Code','label':'Code','prefix':'CAB-'},{'key':'Date','label':'Date','type':'jalali'}],'pages':[{'lines':1,'overflow':'auto'}],'show_status':False})
+    form=api('/api/web-forms',{'name':'Frozen form','document':Document(pages=[Label(elements=[Element(text='{@prefix:Code}{Code}',y=5)])]).model_dump(),'fields':[{'key':'Code','label':'Code','prefix':'CAB-'},{'key':'Date','label':'Date','type':'jalali'}],'pages':[{'lines':1,'overflow':'auto'}],'show_status':False,'allow_font_size':True,'allow_bold':True,'allow_underline':True,'allow_copies':True,'max_copies':5})
     public=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
     public_url=f'http://127.0.0.1:{port}/api/forms-public/'+form['token']
     with public.open(public_url) as response:form_boot=json.load(response)
-    def public_post(action,values):
-        request=urllib.request.Request(public_url+'/'+action,data=json.dumps({'values':values,'request_id':'a'*32}).encode(),headers={'Content-Type':'application/json','X-Studio-Request':'1','X-CSRF-Token':form_boot['csrf'],'X-Form-Identity':form_boot['history_key']})
+    def public_post(action,values,options=None):
+        request=urllib.request.Request(public_url+'/'+action,data=json.dumps({'values':values,'request_id':'a'*32,**({'options':options} if options is not None else {})}).encode(),headers={'Content-Type':'application/json','X-Studio-Request':'1','X-CSRF-Token':form_boot['csrf'],'X-Form-Identity':form_boot['history_key']})
         with public.open(request) as response:return json.load(response)
     assert public_post('values',{'Code':'123','Date':'1403/12/30'})['saved']
     with public.open(public_url) as response:assert json.load(response)['last_values']['Code']=='123'
     checks.append('frozen private form values are saved and restored without printing')
+    preferences={'font_size':9,'bold':True,'underline':True,'copies':3}
+    assert public_post('values',{'Code':'123','Date':'1403/12/30'},preferences)['saved']
+    with public.open(public_url) as response:assert json.load(response)['options']==preferences
+    regular=public_post('preview',{'Code':'123','Date':'1403/12/30'})['pages'][0]['image']
+    styled=public_post('preview',{'Code':'123','Date':'1403/12/30'},preferences)['pages'][0]['image']
+    assert regular!=styled
+    checks.append('frozen authorized print preferences persist and affect the rendered preview')
+
     assert (app.parent/'CableLabelStudio-Calendar.exe').is_file()
     assert public_post('preview',{'Code':'123','Date':'1403/12/30'})['pages'][0]['image'].startswith('data:image/png')
     checks.append('frozen shared form previews data/prefix and validates Persian leap date using bundled Windows calendar helper')
@@ -182,6 +190,7 @@ try:
     workbook=load_workbook(source);assert workbook['Status']['B2'].value=='OK' and workbook['Status']['B3'].value=='OK';workbook.close()
     assert len(api(status_url+'/history'))==2 and any(r['id']==bundle['id'] for r in api('/api/standalone'))
     assert len(api('/api/web-form-reports'))==1 and public_post('print',{'Code':'123','Date':'1403/12/30'})['id']==failed['id']
+    with public.open(public_url) as response:assert json.load(response)['options']==preferences
     checks.append('original statuses, backups, native bundles and replay-safe web forms survive a real process restart')
 
 finally:

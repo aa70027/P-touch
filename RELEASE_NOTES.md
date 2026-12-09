@@ -1,20 +1,25 @@
-**1.4.1 · Amir Rahimi · Free MIT**
+# Cable Label Studio 1.4.2 · Amir Rahimi
 
-## نسخهٔ ۱٫۴٫۱ — ساعت، پیش‌فرض‌ها و آخرین ورودی‌ها
+## نسخهٔ ۱٫۴٫۲ — تنظیمات چاپ کاربر و وضعیت زنده
 
-در طراحی صفحه وب، برای هر فیلد ساعت «فرمت ساعت» را روی ۱۲ ساعته (AM/PM) یا ۲۴ ساعته قرار دهید. نمایش و چاپ هر دو از همین قالب پیروی می‌کنند؛ نیمه‌شب 12 AM و ظهر 12 PM است. در حالت ۱۲ ساعته، AM/PM جداگانه انتخاب می‌شود. فرم بدون سابقه، تاریخ شمسی و میلادی امروز و ساعت فعلی دستگاه کاربر را در فیلدها می‌گذارد. دکمهٔ «امروز» یا «اکنون» مقدار جاری را دوباره وارد می‌کند.
+در «طراحی صفحه وب» هر یک از مجوزهای «اجازه تغییر اندازه فونت»، «اجازه تغییر ضخیم بودن»، «اجازه تغییر زیرخط» و «اجازه تغییر تعداد نسخه‌ها» را جداگانه فعال کنید. سقف نسخه‌های مجاز بین ۱ تا ۱۰۰۰ قابل تعیین است؛ پیش‌فرض ۱۰۰ است. گزینه‌های غیرفعال در فرم نمایش داده نمی‌شوند و سرور نیز تغییر غیرمجاز را رد می‌کند.
 
-آخرین مقادیر معتبر با تغییر ورودی، پیش‌نمایش یا چاپ، در بانک برنامه ذخیره می‌شوند؛ چاپ‌کردن برای ذخیره لازم نیست. مقدار ذخیره‌شده، حتی مقدار خالی، بر پیش‌فرض امروز/اکنون اولویت دارد. حساب‌های واردشده سابقهٔ جداگانه برای هر فرم دارند و کاربران عمومی سابقهٔ همان مرورگر را می‌بینند. سابقهٔ کاربر دیگر نمایش داده نمی‌شود؛ تغییر حساب در زبانه‌ای دیگر، ذخیرهٔ فرم قدیمی را تا بازخوانی متوقف می‌کند. تغییر نوع فیلد، مقدار نامعتبر قبلی را کنار می‌گذارد؛ تغییر ۱۲/۲۴ ساعت مقدار قبلی را تبدیل می‌کند. پاک‌کردن کوکی مرورگر، هویت عمومی تازه‌ای ایجاد می‌کند. وضعیت آنلاین سبز، آفلاین/خطای ارتباط قرمز و وضعیت تأییدنشده زرد است؛ وضعیت هر ۱۵ ثانیه تازه می‌شود. پنهان‌بودن وضعیت طبق تنظیم مدیر رعایت می‌شود. بعد از آپدیت Ctrl+F5 بزنید.
+کاربر گزینه‌های مجاز را در «تنظیمات چاپ» فرم تغییر می‌دهد. اندازه فونت بین ۳ تا ۹۶ پوینت است. اندازه، ضخیم و زیرخط به تمام عناصر متنیِ همه صفحات همان چاپ اعمال می‌شوند؛ تصاویر و قالب اصلی ادمین تغییر نمی‌کنند. پیش‌نمایش و چاپ یکسان‌اند و سیاست متن بلند هر صفحه همچنان رعایت می‌شود؛ کوچک‌سازی خودکار ممکن است اندازهٔ نهایی را کاهش دهد. تعداد نسخه‌ها برای تمام صفحات فرم تکرار می‌شود. انتخاب‌ها با تغییر، بدون نیاز به چاپ، برای همان فرم و حساب یا مرورگر عمومی ذخیره می‌شوند. ورود با حساب دیگر سابقهٔ جداگانه دارد؛ غیرفعال‌شدن مجوز یا کاهش سقف تعداد، مقدار ذخیره‌شدهٔ غیرمجاز را کنار می‌گذارد.
 
-## Version 1.4.1 — time format, defaults and remembered inputs
+وضعیت چاپگر بدون رفرش صفحه، در زبانهٔ فعال هر ۲ ثانیه بررسی می‌شود؛ بازگشت به زبانه و وصل‌شدن دوبارهٔ شبکه نیز بررسی را آغاز می‌کند. درخواست‌های هم‌زمان روی دستگاه ارسال نمی‌شوند و نتیجهٔ کوتاه وضعیت بین کاربران مشترک است. زمان تشخیص به پاسخ دستگاه/درایور هم وابسته است. سبز یعنی در دسترس بودن اتصال، قرمز یعنی آفلاین/خطای ارتباط و زرد یعنی تأییدنشده؛ این وضعیت تأیید خروج فیزیکی لیبل نیست. تنظیم ادمین برای پنهان‌کردن وضعیت رعایت می‌شود. پس از آپدیت Ctrl+F5 بزنید.
 
-Admins choose 12-hour (AM/PM) or 24-hour format for each time field. Display and printed text follow the choice; midnight is 12 AM and noon 12 PM. Without saved history, Persian/Gregorian dates default to today and time to the user's current local time. Today/Now refreshes these values.
+## Version 1.4.2 — user print options and live status
 
-Valid inputs are saved to the application database while editing, previewing or printing; printing is not required. Saved values, including explicit blanks, take precedence over today/now defaults. History is scoped by form and account; anonymous visitors see only their browser identity's values. A stale form cannot save into a newly switched account. Incompatible field type changes discard restored values; 12/24 format changes convert saved times. Clearing visitor cookies creates a new anonymous identity. Online is green, offline/connection error red, and unconfirmed amber. Status refreshes every 15 seconds and respects the admin's visibility setting. Reload with Ctrl+F5 after upgrading.
+In Web page designer, enable font size, bold, underline and copies separately. Set Maximum user copies from 1 to 1000 (default 100). Disabled controls are hidden and unauthorized overrides are also rejected by the server.
 
-## الإصدار ١٫٤٫١ — تنسيق الوقت والقيم الافتراضية والسابقة
+Users change the permitted controls in Print options. Font size supports 3–96 pt. Text options apply to all text elements on every page of that print, preserving images and the original admin template. Preview and print share the same settings; each page's overflow policy still applies and automatic shrink can reduce the final size. Copies repeats the whole form. Valid choices are saved while editing, without requiring a print, per form and account or anonymous browser. Other accounts have separate history. Revoked permissions and reduced copy limits ignore incompatible saved values.
 
-يختار المسؤول لكل حقل وقت تنسيق ١٢ ساعة مع AM/PM أو ٢٤ ساعة، ويطابق النص المطبوع العرض. منتصف الليل 12 AM والظهر 12 PM. دون سجل سابق تبدأ التواريخ الفارسية والميلادية باليوم ويبدأ الوقت بالوقت المحلي الحالي للمستخدم. يعيد زرا اليوم والآن القيم الحالية.
+The active tab checks printer status every 2 seconds without reloading. Returning to the tab or reconnecting the browser network triggers a check. Probes do not overlap and a short result is shared across visitors. Device/driver response time also affects detection latency. Green means a reachable connection, red offline/connection error, and amber unconfirmed; none confirms physical label output. Admin status visibility is respected. Reload with Ctrl+F5 after upgrading.
 
-تُحفظ الإدخالات الصحيحة في قاعدة البيانات أثناء التحرير أو المعاينة أو الطباعة دون اشتراط الطباعة. تتقدم القيم السابقة، حتى الفراغ المقصود، على اليوم والوقت الافتراضيين. السجل منفصل لكل نموذج وحساب؛ للزائر العام هوية متصفحه. يمنع النموذج القديم الحفظ لحساب تم تبديله حتى إعادة التحميل. يتجاهل تغيير نوع الحقل القيمة غير المتوافقة ويحوّل تغيير تنسيق الوقت القيم السابقة. ينشئ حذف الكوكيز هوية عامة جديدة. الحالة المتصلة خضراء وغير المتصلة أو خطأ الاتصال حمراء وغير المؤكدة كهرمانية؛ تُحدّث كل ١٥ ثانية وتحترم إعداد الإخفاء. حدّث بـ Ctrl+F5 بعد الترقية.
+## الإصدار ١٫٤٫٢ — خيارات طباعة المستخدم والحالة المباشرة
 
+في تصميم صفحة ويب، فعّل أذونات حجم الخط والعريض والتسطير وعدد النسخ كلّاً على حدة. حدّد الحد الأقصى للنسخ بين ١ و١٠٠٠؛ الافتراضي ١٠٠. تُخفى الخيارات المعطلة ويرفض الخادم تجاوز الأذونات أيضاً.
+
+يغيّر المستخدم الخيارات المسموحة في إعدادات الطباعة. حجم الخط من ٣ إلى ٩٦ نقطة. تنطبق خيارات النص على كل عناصر النص في جميع صفحات عملية الطباعة، مع بقاء الصور وقالب المسؤول الأصلي. تستخدم المعاينة والطباعة الإعدادات نفسها؛ تبقى سياسة النص الطويل لكل صفحة سارية وقد يقلّل التصغير التلقائي الحجم النهائي. يكرر عدد النسخ النموذج بكامل صفحاته. تُحفظ الاختيارات الصحيحة أثناء التعديل دون اشتراط الطباعة، لكل نموذج وحساب أو متصفح زائر. لكل حساب سجل منفصل. يتجاهل سحب الإذن أو خفض حد النسخ القيم السابقة غير المتوافقة.
+
+تفحص علامة التبويب النشطة حالة الطابعة كل ثانيتين دون تحديث الصفحة، وعند العودة إلى التبويب أو عودة اتصال الشبكة. لا تتداخل عمليات الفحص وتُشارك نتيجة قصيرة بين الزوار. يعتمد التأخير أيضاً على استجابة الجهاز أو برنامج التشغيل. الأخضر اتصال متاح والأحمر انقطاع أو خطأ اتصال والكهرماني حالة غير مؤكدة؛ لا يؤكد ذلك خروج الملصق فعلياً. يُحترم إعداد المسؤول لإخفاء الحالة. حدّث بـ Ctrl+F5 بعد الترقية.

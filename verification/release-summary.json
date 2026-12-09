@@ -1,12 +1,12 @@
 {
-  "version": "1.4.1",
-  "date": "2026-12-09",
-  "unit_tests_passed": 190,
-  "node_ui_logic_tests_passed": 41,
+  "version": "1.4.2",
+  "date": "2026-12-10",
+  "unit_tests_passed": 201,
+  "node_ui_logic_tests_passed": 45,
   "package_checks_passed": 17,
   "windows_integration_checks_passed": 3,
   "native_update_handoff_checks_passed": 4,
-  "frozen_update_feature_checks_passed": 20,
+  "frozen_update_feature_checks_passed": 21,
   "frozen_github_https_verified": true,
   "browser_visual_inspection": true,
   "physical_printer_tested": false,
@@ -29,7 +29,7 @@
   "editor_pane_behavior_verified": true,
   "editor_geometry_visual_verified": false,
   "direct_template_database_transfer_implemented": false,
-  "browser_visual_note": "Observed 12-hour AM/PM control, local Gregorian and Persian today defaults, unconfirmed amber badge, and last input restored after browser reload. Physical printing unverified.",
+  "browser_visual_note": "Observed permitted font size/bold/underline/copies controls, styled preview, restored preferences after reload, and green-to-red simulated printer status transition without a page reload. Physical printing unverified.",
   "forms_network_checks_passed": 3,
   "web_forms_implemented": true,
   "calendar_helper_bundled": true,
@@ -37,5 +37,8 @@
   "form_replay_after_restart_verified": true,
   "form_time_format_12_24_verified": true,
   "form_private_history_verified": true,
-  "form_status_visibility_and_color_logic_verified": true
+  "form_status_visibility_and_color_logic_verified": true,
+  "form_user_print_preferences_verified": true,
+  "form_permission_revocation_and_copy_limits_verified": true,
+  "form_live_status_seconds": 2
 }
