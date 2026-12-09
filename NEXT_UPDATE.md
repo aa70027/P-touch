@@ -108,3 +108,9 @@ Sources: https://support.brother.com/g/s/es/htmldoc/mobilesdk/reference/android/
 - [x] Local Gregorian/Persian today and current-time defaults; saved values override defaults, with Today/Now controls.
 - [x] Durable account/form or visitor/form last values with CSRF and account-context binding.
 - [x] Green/red/amber printer state and 15-second polling honoring visibility.
+
+## Version 1.4.2
+
+- [x] Independent admin permissions for user font size, bold, underline and bounded copies.
+- [x] Private persistent preferences, current permission validation, original template preservation and replay hashing including options.
+- [x] Active-tab status polling every 2 seconds with shared non-overlapping probes and no browser caching.

@@ -110,3 +110,7 @@ Software cases cover guest and authenticated submissions, hidden schema/status g
 ## Release 1.4.1
 
 Time-format tests cover midnight/noon, AM/PM validation and history conversion. Browser logic cases cover local Gregorian/Persian defaults, saved blank/value precedence, escaped restored values and locale-independent time controls. API cases cover visitor/account/form isolation, stale account-context rejection, CSRF, schema changes and saving without print submission. Color classes distinguish reachable, offline/error and unknown; hidden status remains gated.
+
+## Release 1.4.2
+
+Cases cover unauthorized overrides, strict values and copy limits, scoped preference persistence, revoked controls, preview/print equivalence, unchanged original templates, changed-option replay rejection, serialized draft saves and live status changes without page reload. Physical acceptance remains pending.
