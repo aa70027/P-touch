@@ -148,3 +148,63 @@ def test_history_authentication_scope_and_csrf(context):
     other,_=guest(context);other.post(url+'/login',json={'username':'op','password':'password123'})
     assert other.get(url).json()['last_values']=={'Code':'operator'}
     other.headers['X-CSRF-Token']='bad';assert other.post(url+'/values',json={'values':{'Code':'evil'},'request_id':'a'*32}).status_code==403
+
+def test_user_options_permissions_persistence_preview_and_print(context,monkeypatch):
+    app,store,admin,item,data=context;c,url=guest(context)
+    body={'values':{'Code':'123'},'options':{'font_size':9.5,'bold':True,'underline':True,'copies':3},'request_id':'1'*32}
+    assert c.post(url+'/values',json=body).status_code==422
+    assert c.post(url+'/print',json=body).status_code==422
+    data.update(allow_font_size=True,allow_bold=True,allow_underline=True,allow_copies=True,max_copies=5)
+    assert admin.put('/api/web-forms/'+item['id'],json=data).status_code==200
+    assert c.post(url+'/values',json=body).status_code==200
+    assert c.get(url).json()['options']==body['options']
+    other,_=guest(context);assert other.get(url).json()['options']['copies']==1
+    assert c.post(url+'/preview',json=body).status_code==200
+    captured=[];create=app.state.jobs.create
+    def capture(user,request,settings):captured.append(request.model_copy(deep=True));return create(user,request,settings)
+    monkeypatch.setattr(app.state.jobs,'create',capture)
+    first=c.post(url+'/print',json=body);assert first.status_code==200,first.text
+    assert captured[0].copies==3
+    element=captured[0].documents[0].pages[0].elements[0]
+    assert element.size==9.5 and element.bold and element.underline
+    assert c.post(url+'/print',json=body).json()==first.json() and len(captured)==1
+    body['options']['copies']=2;assert c.post(url+'/print',json=body).status_code==409
+    original=admin.get('/api/web-forms').json()[0]['form']['document']['pages'][0]['elements'][0]
+    assert original['size']==12 and not original['bold'] and not original['underline']
+    data.update(allow_bold=False,max_copies=2);admin.put('/api/web-forms/'+item['id'],json=data)
+    info=c.get(url).json();assert 'bold' not in info['options'] and info['options']['copies']==1
+    body['request_id']='2'*32;assert c.post(url+'/print',json=body).status_code==422
+
+@pytest.mark.parametrize('options',[{'copies':0},{'copies':1001},{'copies':1.5},{'copies':True},{'font_size':2},{'font_size':97},{'bold':'false'},{'printer':'Other'}])
+def test_user_options_reject_invalid_or_uncontrolled_settings(context,options):
+    c,url=guest(context)
+    assert c.post(url+'/preview',json={'values':{'Code':'x'},'options':options,'request_id':'3'*32}).status_code==422
+
+def test_user_preferences_follow_authenticated_account_and_identity_guard(context):
+    app,store,admin,item,data=context
+    data.update(allow_bold=True);admin.put('/api/web-forms/'+item['id'],json=data)
+    c,url=guest(context);body={'values':{'Code':'x'},'options':{'bold':True},'request_id':'4'*32}
+    assert c.post(url+'/values',json=body).status_code==200
+    with store.connect() as db:db.execute('INSERT INTO users VALUES(?,?,?,?,?,?,?)',('prefs','prefs',PASSWORDS.hash('password123'),'user','{}',0,time.time()))
+    c.post(url+'/login',json={'username':'prefs','password':'password123'})
+    assert c.get(url).json()['options']['bold'] is False
+    assert c.post(url+'/values',json=body).status_code==409
+    c.headers['X-Form-Identity']=c.get(url).json()['history_key']
+    assert c.post(url+'/values',json=body).status_code==200
+    other,_=guest(context);other.post(url+'/login',json={'username':'prefs','password':'password123'})
+    assert other.get(url).json()['options']=={'bold':True}
+
+def test_live_status_rechecks_without_page_reload_and_never_uses_browser_cache(tmp_path,monkeypatch):
+    import labelstudio.app as module
+    state={'state':'reachable'};calls=[]
+    def probe(settings):calls.append(1);return dict(state)
+    monkeypatch.setattr(module,'printer_status',probe)
+    app=create_app(tmp_path)
+    with TestClient(app) as c:
+        boot=c.get('/api/bootstrap').json();c.headers.update({'X-Studio-Request':'1','X-CSRF-Token':boot['csrf']})
+        data=dict(name='Live',document=Document().model_dump(),fields=[dict(key='V',label='V')],pages=[{}])
+        item=c.post('/api/web-forms',json=data).json();url='/api/forms-public/'+item['token']+'/printer'
+        first=c.get(url);assert first.json()['state']=='reachable' and 'no-store' in first.headers['cache-control']
+        assert c.get(url).json()==first.json() and len(calls)==1
+        state['state']='offline';time.sleep(2.05)
+        assert c.get(url).json()['state']=='offline' and len(calls)==2
