@@ -17,17 +17,19 @@ def plan(request):
     if total>100000:
         raise ValueError('JOB_TOO_LARGE_SPLIT_BATCH')
     index=0
-    for file_copy in range(request.file_copies):
-        for di,document in enumerate(request.documents):
+    for di,document in enumerate(request.documents):
+        for file_copy in range(request.file_copies):
             for ri,record in enumerate(request.records):
                 row=apply_rules(record,document.rules,document.variables)
                 for pi,page in enumerate(document.pages):
                     for copy in range(page.repeat*request.copies):
                         index+=1
                         end_record=pi==len(document.pages)-1 and copy==page.repeat*request.copies-1
-                        end_file=end_record and ri==len(request.records)-1
+                        end_copy=end_record and ri==len(request.records)-1
+                        end_repeat=end_copy and file_copy<request.file_copies-1
+                        end_file=end_copy and file_copy==request.file_copies-1
                         yield {'index':index,'total':total,'page':page,'row':row,'end_record':end_record,'cut_settings':document.cut_settings,
-                               'end_file':end_file,'last':index==total,'document':document.name,'record':ri+1}
+                               'end_file':end_file,'end_repeat':end_repeat,'file_copy':file_copy+1,'last':index==total,'document':document.name,'record':ri+1}
 
 
 class JobQueue:
@@ -45,7 +47,7 @@ class JobQueue:
         for step in plan(request):
             render_label(step['page'],step['row'],assets)
             profile=get_profile(step['page'].model)
-            cut=cut_for(step['cut_settings'] or settings,step['end_record'],step['end_file'],step['last'])
+            cut=cut_for(step['cut_settings'] or settings,step['end_record'],step['end_file'],step['last'],step['end_repeat'])
             if profile['transport']=='raster' and cut not in profile['cuts']:
                 raise ValueError('UNSUPPORTED_CUT_FOR_MODEL')
             total+=1
@@ -117,7 +119,7 @@ class JobQueue:
                     return
                 page=step['page']
                 image,meta=render_label(page,step['row'],assets)
-                cut=cut_for(step['cut_settings'] or settings,step['end_record'],step['end_file'],step['last'])
+                cut=cut_for(step['cut_settings'] or settings,step['end_record'],step['end_file'],step['last'],step['end_repeat'])
                 segment_last=step['last'] or (request.mode=='confirm' and step['end_record'])
                 native=get_profile(page.model)['transport']=='raster'
                 data=raster_page(image,page,cut,first,segment_last) if native else None

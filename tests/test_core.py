@@ -258,6 +258,10 @@ def test_cut_precedence():
     assert cut_for(s,True,False,False)=='half'
     assert cut_for(s,True,True,False)=='full'
     assert cut_for(s,True,True,True)=='none'
+    assert cut_for(s,True,False,False,True)=='half'
+    s.cut_between_repeats='none'
+    assert cut_for(s,True,False,False,True)=='none'
+    assert cut_for(s,True,True,False,True)=='full'
 
 
 def test_print_plan_order():
@@ -266,7 +270,8 @@ def test_print_plan_order():
     assert len(steps)==32
     assert steps[-1]['last'] and not steps[0]['last']
     assert sum(s['end_record'] for s in steps)==8
-    assert sum(s['end_file'] for s in steps)==4
+    assert sum(s['end_file'] for s in steps)==2
+    assert sum(s['end_repeat'] for s in steps)==2
     assert steps[0]['row']['ID']==1 and steps[6]['row']['ID']==2
 
 

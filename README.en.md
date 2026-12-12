@@ -1,4 +1,16 @@
-# Cable Label Studio — 1.4.2
+# Cable Label Studio — 1.5.0
+
+## Version 1.5.0 — file-copy cuts and saved web-form rows
+
+Complete file copies now run as all copies of file A, followed by all copies of file B. General and per-file cut settings include Between complete copies of one file. Priority is final job, file boundary, complete-file-copy boundary, record boundary, then page. The default Use end-of-record cut preserves older settings. Copies of each page still repeats each page separately; Copies of each file repeats all pages/records of that file. Web-form copies repeat the complete form too.
+
+For two three-page files with four copies each: page copies 1, file copies 4, between pages none, between file copies half, between files full, final file full; for one record set end-of-record to none too. This produces 24 pages, six half cuts and two full cuts. USB spool mocks and TCP loopback verify the stream; physical cutter acceptance remains pending. Windows-driver models retain driver-owned cutter properties.
+
+The web Print button unlocks when the server reports submitted, or simulation ends. A lost status response never automatically resends print data; Check previous request follows the existing ticket. Submission is not physical completion.
+
+Admins independently grant Show saved rows table, Allow saving new rows, and Allow editing/renaming/deleting rows. The default table is shared among users of the same form; personal scope is optional. Shared values are visible to everyone allowed to open that form's link under its login policy; management permission applies to the shared list. Changing scope does not expose previously private rows. View-only access permits printing existing rows while denying creation and mutation.
+
+With Save this print request’s values in the table checked, each valid accepted command creates a numbered row below the form, even if printing subsequently fails. Retrying the same request creates neither a second row nor another print. This is separate from last-input restoration. Buttons print, delete, rename and edit according to current admin permissions. Edit loads the row into the form; Save changes commits it. Printing a stored row uses its saved values without making another row. Stored print options remain subject to current permissions and copy limits. Changed required fields can require row editing before reprint. The list loads 50 rows at a time; Older rows loads more. Reload after upgrading, or Ctrl+F5 if the old interface remains.
 
 ## Version 1.4.2 — user print options and live status
 
@@ -78,7 +90,7 @@ Out-of-area preview errors include a Move content to the center of tape width bu
 
 **Destination after sending:** The Print dialog offers two buttons: Print queue page or Stay on this page. The preference is remembered for the current user in that browser. Staying preserves the designer and selection, while a small five-second notification reports submission success, simulation completion, failure or cancellation. Submission success is not hardware-confirmed completion. Live status, cancellation and Next record remain available in the designer, including confirm-each-record mode. Status reconnection never resends print data.
 
-Install/upgrade using `CableLabelStudio-1.4.2-Setup.exe`, or the repaired in-app updater. The 1.1.1 HTTPS fix remains included. Users of the affected 1.1.0 package may manually upgrade directly to 1.2.0. Development additionally uses Node's built-in test runner for the print-dialog tests; the installed application does not require Node.
+Install/upgrade using `CableLabelStudio-1.5.0-Setup.exe`, or the repaired in-app updater. The 1.1.1 HTTPS fix remains included. Users of the affected 1.1.0 package may manually upgrade directly to 1.2.0. Development additionally uses Node's built-in test runner for the print-dialog tests; the installed application does not require Node.
 
 In per-record confirmation mode, use the inline Next record button or `Ctrl+Enter` inside the designer. After an in-app upgrade, reload the browser page once with `F5` to load the new interface.
 
@@ -93,7 +105,7 @@ An offline Windows application with a browser interface for designing and submit
 
 ## Installation and maintenance
 
-Run `CableLabelStudio-1.4.2-Setup.exe`. Choose English, Persian or Arabic, select New installation and choose a dedicated installation folder. The wizard displays progress, SHA-256 verification and a saved operation log. Launch the desktop or Start menu shortcut. The default URL is `http://127.0.0.1:8765` and no login is required initially.
+Run `CableLabelStudio-1.5.0-Setup.exe`. Choose English, Persian or Arabic, select New installation and choose a dedicated installation folder. The wizard displays progress, SHA-256 verification and a saved operation log. Launch the desktop or Start menu shortcut. The default URL is `http://127.0.0.1:8765` and no login is required initially.
 
 The package targets Windows 10/11 x64 and bundles Python. The wizard uses Windows .NET Framework 4.7.2 or later. Installation is per Windows user; choosing a protected installation folder may require appropriate Windows permissions. The application binds only to loopback, not the LAN.
 

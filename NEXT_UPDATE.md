@@ -114,3 +114,20 @@ Sources: https://support.brother.com/g/s/es/htmldoc/mobilesdk/reference/android/
 - [x] Independent admin permissions for user font size, bold, underline and bounded copies.
 - [x] Private persistent preferences, current permission validation, original template preservation and replay hashing including options.
 - [x] Active-tab status polling every 2 seconds with shared non-overlapping probes and no browser caching.
+
+## درخواست‌های آپدیت بعدی — ۲۰۲۶-۱۲-۱۲ — اجرای نسخهٔ ۱٫۵٫۰ با درخواست بعدی کاربر
+
+این موارد ابتدا برای آینده ثبت شدند؛ کاربر در درخواست بعدی، اجرای همهٔ موارد و انتشار نسخهٔ جدید را مجاز کرد. فهرست به درخواست کاربر به‌صورت مشترک برای کاربران همان فرم پیاده‌سازی شد.
+
+- [x] رفع مشکل گزارش‌شدهٔ فرم وب: بعد از ارسال چاپ، دکمهٔ «چاپ لیبل» آزاد نمی‌شود و نشانگر انتظار ادامه دارد. پس از ارسال دادهٔ چاپ به دستگاه، دکمه برای فرمان چاپ جدید آزاد شود؛ ارسال موفق با تأیید خروج فیزیکی اشتباه نشود و پیگیری/تلاش مجددِ یک درخواست، چاپ تکراری ناخواسته ایجاد نکند. علت نرم‌افزاری: فرم وضعیت sent را انتظار می‌کشید، درحالی‌که صف submitted یا simulated برمی‌گرداند.
+- [x] افزودن تیک «ذخیره مقادیر واردشده» در فرم وب، در صورت اجازهٔ ادمین. با فعال بودن تیک، ورودی‌های هر فرمان چاپ در یک ردیف ذخیره شوند و جدول ردیف‌های ذخیره‌شده پایین همان فرم نمایش داده شود. این جدول با بازیابی خودکار آخرین ورودی‌ها تفاوت دارد.
+- [x] نام پیش‌فرض هر ردیف یک شماره باشد؛ هر ردیف دکمه‌های «چاپ»، «حذف»، «تغییر نام» و «ویرایش مقادیر فیلدها» داشته باشد.
+- [x] ادمین برای هر فرم مجوز «نمایش جدول ذخیره‌ها» و «ذخیره ردیف جدید» را مستقل تعیین کند؛ حالت نمایش فهرست بدون امکان ذخیرهٔ جدید نیز پشتیبانی شود. مجوزها در سرور هم کنترل و محدودهٔ دسترسی کاربران/بازدیدکنندگان حفظ شود.
+
+## Version 1.5.0
+
+- [x] Group complete copies per document, independent repetition cuts, final/file/repeat/record/page priority and legacy fallback.
+- [x] USB spool and TCP loopback regression: two three-page files, four copies, six half cuts and two full cuts.
+- [x] Terminal web states unlock controls; unknown submissions retry only the same request/ticket.
+- [x] Shared saved rows by default, independent view/create/manage permissions, numbered snapshots, row actions, schema validation and bounded pagination.
+- [ ] Physical acceptance of the reported multi-file cut scenario on the actual printer.

@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 const path=require('node:path');
-const policy={cut_between_pages:'half',cut_end_record:'half',cut_between_files:'full',cut_end_file:'full'};
+const policy={cut_between_pages:'half',cut_end_record:'half',cut_between_files:'full',cut_end_file:'full',cut_between_repeats:'record'};
 const documentFixture=()=>({name:'Cable',pages:[{model:'PT-E550W',elements:[{id:'text1',text:'UNSAVED',x:2,y:22,h:6}]}],rules:[],variables:{},cut_settings:null});
 const plain=v=>JSON.parse(JSON.stringify(v));
 function setup(){
@@ -50,6 +50,19 @@ test('file-specific saved cuts override the general defaults when reopening',asy
  const x=setup();x.state.doc.cut_settings={...policy,cut_end_file:'none'};
  await x.api.openPrintDialog();assert.equal(x.api.selectedPrintEntries()[0].cutDraft.cut_end_file,'none');
  assert.equal(x.api.selectedPrintEntries()[0].custom,true);
+});
+
+test('complete-file repetition cut edits persist independently and enter the queued snapshot',async()=>{
+ const x=setup();await x.api.openPrintDialog();
+ const badge={textContent:''},node={dataset:{printCut:'cut_between_repeats'},value:'half',closest:selector=>selector==='[data-cut-entry]'?{dataset:{cutEntry:'current'}}:{querySelector:()=>badge}};
+ x.listeners.get('change')({target:node});
+ assert.equal(x.api.selectedPrintEntries()[0].cutDraft.cut_between_repeats,'half');
+ x.context.values.file_copies=4;
+ await x.api.submitPrint({disabled:false});await flush();
+ const request=x.calls.find(c=>c[0]==='/jobs'&&c[1]==='POST')[2];
+ assert.equal(request.file_copies,4);assert.equal(request.copies,1);
+ assert.equal(request.documents[0].cut_settings.cut_between_repeats,'half');
+ assert.equal(x.calls.find(c=>c[0]==='/resources'&&c[1]==='POST')[2].payload.cut_settings.cut_between_repeats,'half');
 });
 
 test('owner cut updates preserve unsaved design edits and send only cut settings to persistence',async()=>{

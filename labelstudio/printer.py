@@ -254,12 +254,15 @@ class Transport:
                 win32print.ClosePrinter(self.handle)
 
 
-def cut_for(settings,end_record,end_file,last):
+def cut_for(settings,end_record,end_file,last,end_repeat=False):
     if last:
         return settings.cut_end_file
     if end_file:
         # At a file boundary this takes precedence over record/page cuts.
         return settings.cut_between_files
+    if end_repeat:
+        value=getattr(settings,'cut_between_repeats','record')
+        return settings.cut_end_record if value=='record' else value
     if end_record:
         return settings.cut_end_record
     return settings.cut_between_pages

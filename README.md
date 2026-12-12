@@ -20,10 +20,10 @@ Version **1.2.0** adds persistent per-file cut policies, editable cuts in Print,
 
 ## Download / دانلود / التنزيل
 
-- [Windows x64 installer](https://github.com/aa70027/P-touch/releases/download/v1.4.2/CableLabelStudio-1.4.2-Setup.exe)
-- [Portable ZIP](https://github.com/aa70027/P-touch/releases/download/v1.4.2/CableLabelStudio-1.4.2-Portable.zip)
-- [Editable source](https://github.com/aa70027/P-touch/releases/download/v1.4.2/CableLabelStudio-1.4.2-Source.zip)
-- [SHA-256 checksums](https://github.com/aa70027/P-touch/releases/download/v1.4.2/SHA256SUMS.txt)
+- [Windows x64 installer](https://github.com/aa70027/P-touch/releases/download/v1.5.0/CableLabelStudio-1.5.0-Setup.exe)
+- [Portable ZIP](https://github.com/aa70027/P-touch/releases/download/v1.5.0/CableLabelStudio-1.5.0-Portable.zip)
+- [Editable source](https://github.com/aa70027/P-touch/releases/download/v1.5.0/CableLabelStudio-1.5.0-Source.zip)
+- [SHA-256 checksums](https://github.com/aa70027/P-touch/releases/download/v1.5.0/SHA256SUMS.txt)
 
 Install the package, choose فارسی / English / العربية on the first screen and launch Cable Label Studio. The browser opens a loopback-only local app. No login is required initially; authentication can be enabled in Settings.
 
@@ -54,3 +54,5 @@ Version **1.4.0** adds admin-designed shared print forms, the original editor, v
 Version **1.4.1** adds admin-selected 12/24-hour time, local today/now defaults, isolated durable last inputs and colored live printer status. Saved values take precedence over defaults.
 
 Version **1.4.2** adds independently authorized font size/bold/underline/copies controls, private persistent print preferences and live status polling every 2 seconds without a page reload.
+
+Version **1.5.0** groups complete file copies, separates repetition cuts, unlocks web print on submission and adds admin-controlled shared saved rows with print/edit/rename/delete and replay protection.

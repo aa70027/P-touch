@@ -429,7 +429,7 @@ def create_app(data_dir=None):
                 if any(p.kind=='heat-shrink' for d in value.documents for p in d.pages):
                     raise ValueError('HSE_PHYSICAL_MEDIA_REQUIRES_VALIDATED_PROFILE')
             if not value.simulation and profile['transport']=='raster':
-                if any(getattr(doc.cut_settings or settings,key) not in profile['cuts'] for doc in value.documents for key in CUT_FIELDS):
+                if any(getattr(doc.cut_settings or settings,key) not in profile['cuts'] and not (key=='cut_between_repeats' and getattr(doc.cut_settings or settings,key)=='record') for doc in value.documents for key in CUT_FIELDS):
                     raise ValueError('UNSUPPORTED_CUT_FOR_MODEL')
             ident=jobs.create(user,value,settings)
             return {'id':ident}

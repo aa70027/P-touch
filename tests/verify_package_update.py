@@ -1,4 +1,4 @@
-"""Smoke-test release 1.4.2 features using only the frozen application server."""
+"""Smoke-test release 1.5.0 features using only the frozen application server."""
 import io
 import re
 import csv
@@ -35,7 +35,7 @@ try:
         except Exception:time.sleep(.2)
     else:raise AssertionError('Frozen app did not start')
     headers['X-CSRF-Token']=boot['csrf']
-    assert boot['version']=='1.4.2' and boot['creator']=='Amir Rahimi' and boot['license']=='MIT'
+    assert boot['version']=='1.5.0' and boot['creator']=='Amir Rahimi' and boot['license']=='MIT'
     checks.append('frozen version, creator, project and MIT metadata')
     with urllib.request.urlopen(f'http://127.0.0.1:{port}/') as response:index=response.read().decode()
     scripts=re.findall(r'<script defer src="([^"]+)"',index)
@@ -44,12 +44,12 @@ try:
         with urllib.request.urlopen(f'http://127.0.0.1:{port}'+script) as response:assert response.status==200 and len(response.read())>100
     checks.append('frozen package serves all eight UI modules including the designer toolbar and panels')
     import http.cookiejar
-    form=api('/api/web-forms',{'name':'Frozen form','document':Document(pages=[Label(elements=[Element(text='{@prefix:Code}{Code}',y=5)])]).model_dump(),'fields':[{'key':'Code','label':'Code','prefix':'CAB-'},{'key':'Date','label':'Date','type':'jalali'}],'pages':[{'lines':1,'overflow':'auto'}],'show_status':False,'allow_font_size':True,'allow_bold':True,'allow_underline':True,'allow_copies':True,'max_copies':5})
+    form=api('/api/web-forms',{'name':'Frozen form','document':Document(pages=[Label(elements=[Element(text='{@prefix:Code}{Code}',y=5)])]).model_dump(),'fields':[{'key':'Code','label':'Code','prefix':'CAB-'},{'key':'Date','label':'Date','type':'jalali'}],'pages':[{'lines':1,'overflow':'auto'}],'show_status':False,'allow_font_size':True,'allow_bold':True,'allow_underline':True,'allow_copies':True,'max_copies':5,'show_saved_rows':True,'allow_save_rows':True,'allow_manage_rows':True})
     public=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
     public_url=f'http://127.0.0.1:{port}/api/forms-public/'+form['token']
     with public.open(public_url) as response:form_boot=json.load(response)
-    def public_post(action,values,options=None):
-        request=urllib.request.Request(public_url+'/'+action,data=json.dumps({'values':values,'request_id':'a'*32,**({'options':options} if options is not None else {})}).encode(),headers={'Content-Type':'application/json','X-Studio-Request':'1','X-CSRF-Token':form_boot['csrf'],'X-Form-Identity':form_boot['history_key']})
+    def public_post(action,values,options=None,**extra):
+        request=urllib.request.Request(public_url+'/'+action,data=json.dumps({'values':values,'request_id':'a'*32,**({'options':options} if options is not None else {}),**extra}).encode(),headers={'Content-Type':'application/json','X-Studio-Request':'1','X-CSRF-Token':form_boot['csrf'],'X-Form-Identity':form_boot['history_key']})
         with public.open(request) as response:return json.load(response)
     assert public_post('values',{'Code':'123','Date':'1403/12/30'})['saved']
     with public.open(public_url) as response:assert json.load(response)['last_values']['Code']=='123'
@@ -71,6 +71,23 @@ try:
     try:public.open(public_url+'/printer');raise AssertionError('Hidden status exposed')
     except urllib.error.HTTPError as error:assert error.code==403
     checks.append('frozen public print failure is reported once, replay is safe and hidden printer status is denied')
+    snapshot=public_post('print',{'Code':'123','Date':'1403/12/30'},save_row=True,request_id='b'*32)
+    assert snapshot['error']=='PRINT_FAILED'
+    assert public_post('print',{'Code':'123','Date':'1403/12/30'},save_row=True,request_id='b'*32)['id']==snapshot['id']
+    with public.open(public_url+'/rows') as response:stored_rows=json.load(response)['rows']
+    assert len(stored_rows)==1 and stored_rows[0]['name']=='1'
+    saved_row_id=stored_rows[0]['id']
+    rename=urllib.request.Request(public_url+'/rows/'+saved_row_id+'/rename',data=json.dumps({'name':'Saved row'}).encode(),headers={'Content-Type':'application/json','X-Studio-Request':'1','X-CSRF-Token':form_boot['csrf'],'X-Form-Identity':form_boot['history_key']})
+    with public.open(rename) as response:assert json.load(response)['ok']
+    assert public_post('rows/'+saved_row_id+'/edit',{'Code':'Changed','Date':'1403/12/30'})['ok']
+    saved_print=public_post('print',{},saved_row_id=saved_row_id,request_id='c'*32)
+    assert saved_print['error']=='PRINT_FAILED'
+    stale=urllib.request.Request(public_url+'/print',data=json.dumps({'values':{'Code':'wrong account','Date':'1403/12/30'},'save_row':True,'request_id':'d'*32}).encode(),headers={'Content-Type':'application/json','X-Studio-Request':'1','X-CSRF-Token':form_boot['csrf'],'X-Form-Identity':'stale'})
+    try:public.open(stale);raise AssertionError('Stale account context saved a row')
+    except urllib.error.HTTPError as error:assert error.code==409
+    with public.open(public_url+'/rows') as response:assert len(json.load(response)['rows'])==1
+    checks.append('frozen shared rows save once per command, rename/edit/reprint and do not duplicate on replay')
+
 
 
     rows=api('/api/data/read',{'source':item['id'],'sheets':['First','Second']})['records']
@@ -138,6 +155,22 @@ try:
         assert raw[raw.index(b'\x1biK')+3]==(8 if number==5 else 4)
         assert raw[-1]==(0x1a if number==5 else 0x0c)
     checks.append('frozen five-copy batch has four half-cut chained pages and only one final full-cut command')
+    grouped_policy={'cut_between_pages':'none','cut_end_record':'none','cut_between_repeats':'half','cut_between_files':'full','cut_end_file':'full'}
+    grouped_docs=[Document(name=name,cut_settings=grouped_policy,pages=[Label(name=str(n),elements=[Element(text=name+str(n))]) for n in (1,2,3)]).model_dump() for name in ('A','B')]
+    grouped=api('/api/jobs',{'documents':grouped_docs,'file_copies':4,'simulation':True})['id']
+    deadline=time.time()+30
+    while time.time()<deadline:
+        grouped_status=api('/api/jobs/'+grouped+'/status')
+        if grouped_status['state'] in ('simulated','failed'):break
+        time.sleep(.1)
+    assert grouped_status['state']=='simulated' and grouped_status['simulated']==24,grouped_status
+    packets=[p.read_bytes() for p in sorted((data/'jobs'/grouped).glob('*.prn'))]
+    fields=[(raw[raw.index(b'\x1biM')+3],raw[raw.index(b'\x1biK')+3],raw[-1]) for raw in packets]
+    expected=[(0,0,0x0c) if n%3 else (0,4,0x0c) for n in range(1,25)]
+    expected[11]=(0x40,0,0x0c);expected[23]=(0,8,0x1a)
+    assert fields==expected
+    checks.append('frozen two-file three-page four-copy batch has six half cuts and two full cuts')
+
     status_url='/api/sources/'+item['id']+'/status'
     selection=dict(sheets=['Status'],key_column='RecordID',status_column='PrintStatus')
     before=source.read_bytes();snapshot=api(status_url+'/inspect',selection)
@@ -189,7 +222,8 @@ try:
     checks.append('file-specific cuts and Persian digits survive a real process restart')
     workbook=load_workbook(source);assert workbook['Status']['B2'].value=='OK' and workbook['Status']['B3'].value=='OK';workbook.close()
     assert len(api(status_url+'/history'))==2 and any(r['id']==bundle['id'] for r in api('/api/standalone'))
-    assert len(api('/api/web-form-reports'))==1 and public_post('print',{'Code':'123','Date':'1403/12/30'})['id']==failed['id']
+    assert len(api('/api/web-form-reports'))==3 and public_post('print',{'Code':'123','Date':'1403/12/30'})['id']==failed['id']
+    with public.open(public_url+'/rows') as response:assert json.load(response)['rows'][0]['values']['Code']=='Changed'
     with public.open(public_url) as response:assert json.load(response)['options']==preferences
     checks.append('original statuses, backups, native bundles and replay-safe web forms survive a real process restart')
 

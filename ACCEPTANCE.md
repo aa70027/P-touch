@@ -114,3 +114,7 @@ Time-format tests cover midnight/noon, AM/PM validation and history conversion. 
 ## Release 1.4.2
 
 Cases cover unauthorized overrides, strict values and copy limits, scoped preference persistence, revoked controls, preview/print equivalence, unchanged original templates, changed-option replay rejection, serialized draft saves and live status changes without page reload. Physical acceptance remains pending.
+
+## Release 1.5.0
+
+Software cases verify exact two-file/three-page/four-copy ordering, 24 labels, six half cuts and two full cuts over mocked USB and TCP loopback. Web cases cover real submitted/simulated terminal states, consecutive intentional prints, lost status without resending, shared/private rows, independent grants, row operations, numbering, replay, schema changes, CSRF, account identity and pagination. Physical output remains unverified.

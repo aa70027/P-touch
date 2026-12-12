@@ -145,3 +145,42 @@ def test_wifi_five_copies_remain_one_unchanged_binary_stream(tmp_path):
         expected.append(raster_page(image,step['page'],cut,step['index']==1,step['last']))
     assert b''.join(received)==b''.join(expected)
     assert [headers(raw) for raw in expected]==[(0,4,0x0c)]*4+[(0,8,0x1a)]
+
+@pytest.mark.parametrize('connection',['usb','wifi'])
+def test_two_three_page_files_four_complete_copies_cut_only_at_copy_and_file_boundaries(tmp_path,spooler,connection):
+    from labelstudio.jobs import plan
+    from labelstudio.models import Label,Element
+    from labelstudio.printer import raster_page
+    from labelstudio.render import render_label
+    calls,_=spooler;received=[];thread=None
+    settings=Settings(printer='test')
+    if connection=='wifi':
+        listener=socket.socket();listener.bind(('127.0.0.1',0));listener.listen()
+        settings=Settings(connection='wifi',ip='127.0.0.1',printer_port=listener.getsockname()[1])
+        def receive():
+            conn,_=listener.accept()
+            with conn:
+                while raw:=conn.recv(65536):received.append(raw)
+            listener.close()
+        thread=threading.Thread(target=receive,daemon=True);thread.start()
+    policy=CutSettings(cut_between_pages='none',cut_end_record='none',cut_between_repeats='half',cut_between_files='full',cut_end_file='full')
+    docs=[Document(name=name,cut_settings=policy,pages=[Label(name=str(n),elements=[Element(text=name+str(n))]) for n in (1,2,3)]) for name in ('A','B')]
+    request=PrintRequest(documents=docs,file_copies=4)
+    steps=list(plan(request))
+    assert [(s['document'],s['page'].name) for s in steps]==[(d,str(n)) for d in ('A','B') for copy in range(4) for n in (1,2,3)]
+    assert sum(s['end_file'] for s in steps)==2 and sum(s['end_repeat'] for s in steps)==6
+    store=Store(tmp_path);queue=JobQueue(store,lambda user:lambda ident:None)
+    ident=queue.create(store.user('local'),request,settings);row=wait(store,ident,'submitted');assert row['sent']==24
+    if connection=='usb':
+        packets=[args[1] for name,args in calls if name=='write']
+        assert [name for name,args in calls]==['open','start']+['write']*24+['end','close']
+    else:
+        thread.join(3);assert not thread.is_alive();packets=[]
+        for step in steps:
+            image,_=render_label(step['page'],step['row'],lambda ident:None)
+            cut='full' if step['index'] in (12,24) else 'half' if step['index']%3==0 else 'none'
+            packets.append(raster_page(image,step['page'],cut,step['index']==1,step['last']))
+        assert b''.join(received)==b''.join(packets)
+    expected=[(0,0,0x0c) if n%3 else (0,4,0x0c) for n in range(1,25)]
+    expected[11]=(0x40,0,0x0c);expected[23]=(0,8,0x1a)
+    assert [headers(raw) for raw in packets]==expected

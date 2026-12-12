@@ -2,7 +2,7 @@ from typing import Literal
 from pydantic import BaseModel, Field, model_validator
 
 Cut = Literal['full', 'half', 'none']
-CUT_FIELDS = ('cut_between_pages','cut_end_record','cut_between_files','cut_end_file')
+CUT_FIELDS = ('cut_between_pages','cut_end_record','cut_between_files','cut_end_file','cut_between_repeats')
 KINDS = ['general', 'cable-flag', 'cable-wrap', 'patch-panel', 'faceplate', 'die-cut-flag', 'terminal-block', 'heat-shrink']
 TAPE = {3.5: (24, 52), 6: (32, 48), 9: (50, 39), 12: (70, 29), 18: (112, 8), 24: (128, 0)}
 
@@ -62,6 +62,7 @@ class CutSettings(BaseModel):
     cut_end_record: Cut = 'half'
     cut_between_files: Cut = 'full'
     cut_end_file: Cut = 'full'
+    cut_between_repeats: Literal['record','full','half','none'] = 'record'
 
     @classmethod
     def from_settings(cls,settings):
@@ -99,6 +100,7 @@ class Settings(BaseModel):
     cut_end_record: Cut = 'half'
     cut_between_files: Cut = 'full'
     cut_end_file: Cut = 'full'
+    cut_between_repeats: Literal['record','full','half','none'] = 'record'
     auth_enabled: bool = False
     timeout: int = Field(120, ge=10, le=600)
     log_retention_days: int = Field(90, ge=1, le=3650)

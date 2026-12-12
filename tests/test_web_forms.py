@@ -164,7 +164,7 @@ def test_user_options_permissions_persistence_preview_and_print(context,monkeypa
     def capture(user,request,settings):captured.append(request.model_copy(deep=True));return create(user,request,settings)
     monkeypatch.setattr(app.state.jobs,'create',capture)
     first=c.post(url+'/print',json=body);assert first.status_code==200,first.text
-    assert captured[0].copies==3
+    assert captured[0].file_copies==3 and captured[0].copies==1
     element=captured[0].documents[0].pages[0].elements[0]
     assert element.size==9.5 and element.bold and element.underline
     assert c.post(url+'/print',json=body).json()==first.json() and len(captured)==1
@@ -208,3 +208,100 @@ def test_live_status_rechecks_without_page_reload_and_never_uses_browser_cache(t
         assert c.get(url).json()==first.json() and len(calls)==1
         state['state']='offline';time.sleep(2.05)
         assert c.get(url).json()['state']=='offline' and len(calls)==2
+
+def rows_enabled(context,**extra):
+    app,store,admin,item,data=context
+    data.update(show_saved_rows=True,allow_save_rows=True,allow_manage_rows=True,**extra)
+    assert admin.put('/api/web-forms/'+item['id'],json=data).status_code==200
+    return guest(context)
+
+def test_shared_rows_save_once_rename_edit_print_and_delete(context,monkeypatch):
+    app,store,admin,item,data=context;c,url=rows_enabled(context)
+    body={'values':{'Code':'123'},'request_id':'6'*32,'save_row':True}
+    first=c.post(url+'/print',json=body);assert first.status_code==200,first.text
+    assert c.post(url+'/print',json=body).json()==first.json()
+    rows=c.get(url+'/rows').json()['rows'];assert len(rows)==1 and rows[0]['name']=='1'
+    ident=rows[0]['id'];other,_=guest(context)
+    assert other.get(url+'/rows').json()['rows'][0]['id']==ident
+    assert other.post(url+'/rows/'+ident+'/rename',json={'name':'Rack A'}).status_code==200
+    assert other.post(url+'/rows/'+ident+'/edit',json={'values':{'Code':'456'},'request_id':'7'*32}).status_code==200
+    captured=[];create=app.state.jobs.create
+    def capture(user,request,settings):captured.append(request.model_copy(deep=True));return create(user,request,settings)
+    monkeypatch.setattr(app.state.jobs,'create',capture)
+    replay={'values':{},'saved_row_id':ident,'request_id':'8'*32}
+    result=other.post(url+'/print',json=replay);assert result.status_code==200,result.text
+    assert captured[0].records[0]['Code']=='456' and len(other.get(url+'/rows').json()['rows'])==1
+    assert other.post(url+'/print',json=replay).json()==result.json() and len(captured)==1
+    assert other.post(url+'/rows/'+ident+'/delete',json={}).status_code==200
+    assert c.get(url+'/rows').json()['rows']==[]
+    body['request_id']='9'*32;c.post(url+'/print',json=body)
+    assert c.get(url+'/rows').json()['rows'][0]['name']=='2'
+
+def test_saved_rows_display_create_and_manage_permissions_are_independent(context):
+    app,store,admin,item,data=context;c,url=guest(context)
+    body={'values':{'Code':'123'},'request_id':'1'*32,'save_row':True}
+    assert c.get(url+'/rows').status_code==403 and c.post(url+'/print',json=body).status_code==403
+    c,url=rows_enabled(context);c.post(url+'/print',json=body);ident=c.get(url+'/rows').json()['rows'][0]['id']
+    data.update(allow_save_rows=False,allow_manage_rows=False);admin.put('/api/web-forms/'+item['id'],json=data)
+    assert c.get(url).json()['row_permissions']=={'view':True,'create':False,'manage':False}
+    assert c.post(url+'/print',json={**body,'request_id':'2'*32}).status_code==403
+    for action,value in [('rename',{'name':'bad'}),('edit',{'values':{'Code':'evil'},'request_id':'3'*32}),('delete',{})]:
+        assert c.post(url+'/rows/'+ident+'/'+action,json=value).status_code==403
+    assert c.post(url+'/print',json={'values':{},'saved_row_id':ident,'request_id':'4'*32}).status_code==200
+    data.update(show_saved_rows=False,allow_save_rows=True);admin.put('/api/web-forms/'+item['id'],json=data)
+    assert c.get(url+'/rows').status_code==403
+    assert c.post(url+'/print',json={**body,'request_id':'5'*32}).status_code==200
+
+def test_saved_rows_scope_form_isolation_and_csrf(context):
+    app,store,admin,item,data=context;c,url=rows_enabled(context,saved_rows_scope='personal')
+    c.post(url+'/print',json={'values':{'Code':'PRIVATE'},'request_id':'a'*32,'save_row':True})
+    ident=c.get(url+'/rows').json()['rows'][0]['id'];other,_=guest(context)
+    assert other.get(url+'/rows').json()['rows']==[]
+    assert other.post(url+'/rows/'+ident+'/delete',json={}).status_code==404
+    c.headers['X-CSRF-Token']='bad';assert c.post(url+'/rows/'+ident+'/delete',json={}).status_code==403
+    data['saved_rows_scope']='shared';admin.put('/api/web-forms/'+item['id'],json=data)
+    assert other.get(url+'/rows').json()['rows']==[]
+    # Enabling shared mode does not expose rows originally stored privately.
+    item2=admin.post('/api/web-forms',json=data).json()
+    assert other.get('/api/forms-public/'+item2['token']+'/rows').json()['rows']==[]
+
+def test_saved_rows_schema_conversion_and_untrusted_print_overrides(context):
+    app,store,admin,item,data=context
+    data['fields']=[{'key':'T','label':'Time','type':'time','time_format':'24'}]
+    c,url=rows_enabled(context)
+    c.post(url+'/print',json={'values':{'T':'23:10:20'},'request_id':'a'*32,'save_row':True})
+    ident=c.get(url+'/rows').json()['rows'][0]['id']
+    for extra in [{'values':{'T':'evil'}},{'save_row':True},{'options':{'copies':2}}]:
+        assert c.post(url+'/print',json={'values':{},'saved_row_id':ident,'request_id':'b'*32,**extra}).status_code==422
+    data['fields'][0]['time_format']='12';admin.put('/api/web-forms/'+item['id'],json=data)
+    assert c.get(url+'/rows').json()['rows'][0]['values']['T']=='11:10:20 PM'
+    data['fields'].append({'key':'New','label':'New','required':True});admin.put('/api/web-forms/'+item['id'],json=data)
+    assert c.get(url+'/rows').json()['rows'][0]['valid'] is False
+    assert c.post(url+'/print',json={'values':{},'saved_row_id':ident,'request_id':'c'*32}).status_code==422
+    assert c.post(url+'/rows/'+ident+'/edit',json={'values':{'T':'11:10:20 PM','New':'fixed'},'request_id':'d'*32}).status_code==200
+    assert c.get(url+'/rows').json()['rows'][0]['valid'] is True
+
+def test_saved_rows_opt_out_and_account_context(context):
+    app,store,admin,item,data=context;c,url=rows_enabled(context)
+    body={'values':{'Code':'123'},'request_id':'a'*32}
+    assert c.post(url+'/print',json=body).status_code==200
+    assert c.get(url+'/rows').json()['rows']==[]
+    body.update(save_row=True,request_id='b'*32);c.post(url+'/print',json=body)
+    ident=c.get(url+'/rows').json()['rows'][0]['id']
+    with store.connect() as db:db.execute('INSERT INTO users VALUES(?,?,?,?,?,?,?)',('rows','rows',PASSWORDS.hash('password123'),'user','{}',0,time.time()))
+    c.post(url+'/login',json={'username':'rows','password':'password123'})
+    assert c.post(url+'/rows/'+ident+'/rename',json={'name':'wrong context'}).status_code==409
+    assert c.post(url+'/print',json={**body,'request_id':'c'*32}).status_code==409
+    assert c.post(url+'/print',json={'values':{},'saved_row_id':ident,'request_id':'d'*32}).status_code==409
+    c.headers['X-Form-Identity']=c.get(url).json()['history_key']
+    assert c.post(url+'/rows/'+ident+'/rename',json={'name':'right context'}).status_code==200
+
+def test_saved_rows_pagination_is_bounded_and_stable(context):
+    from labelstudio.form_rows import SavedRows
+    app,store,admin,item,data=context;c,url=rows_enabled(context)
+    item['form']=WebForm.model_validate(data);saved=SavedRows(store)
+    with store.connect() as db:
+        for n in range(52):saved.reserve(db,item,'shared',{'Code':str(n)},{},'seed-'+str(n))
+    first=c.get(url+'/rows').json();assert len(first['rows'])==50 and first['next']==3
+    second=c.get(url+'/rows?before='+str(first['next'])).json();assert [r['number'] for r in second['rows']]==[2,1] and second['next'] is None
+    assert c.get(url+'/rows?before=-1').status_code==422
