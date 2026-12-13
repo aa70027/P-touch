@@ -1,4 +1,4 @@
-"""Smoke-test release 1.5.0 features using only the frozen application server."""
+"""Smoke-test release 1.6.0 features using only the frozen application server."""
 import io
 import re
 import csv
@@ -35,7 +35,7 @@ try:
         except Exception:time.sleep(.2)
     else:raise AssertionError('Frozen app did not start')
     headers['X-CSRF-Token']=boot['csrf']
-    assert boot['version']=='1.5.0' and boot['creator']=='Amir Rahimi' and boot['license']=='MIT'
+    assert boot['version']=='1.6.0' and boot['creator']=='Amir Rahimi' and boot['license']=='MIT'
     checks.append('frozen version, creator, project and MIT metadata')
     with urllib.request.urlopen(f'http://127.0.0.1:{port}/') as response:index=response.read().decode()
     scripts=re.findall(r'<script defer src="([^"]+)"',index)
@@ -207,6 +207,25 @@ try:
     tools=api('/api/standalone/tools')
     assert all(isinstance(tools[k],bool) for k in ('editor','transfer','network')),tools
     checks.append('frozen Brother tool detection runs without launching or transferring')
+    # Publish only selected source sheets; public clients never supply file paths or values.
+    source_form=api('/api/web-forms',{'name':'Frozen source form','document':Document(pages=[Label(elements=[Element(text='{Name}',y=5)])]).model_dump(),'fields':[{'key':'Name','label':'Name'}],'pages':[{'lines':1,'overflow':'auto'}],'source':{'resource':item['id'],'sheets':['First','Second'],'mapping':{'Name':'Name'}}})
+    source_url=f'http://127.0.0.1:{port}/api/forms-public/'+source_form['token']
+    source_public=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+    with source_public.open(source_url) as response:source_boot=json.load(response)
+    def source_api(path,body=None):
+        request=urllib.request.Request(source_url+path,data=json.dumps(body).encode() if body is not None else None,headers={'Content-Type':'application/json','X-Studio-Request':'1','X-CSRF-Token':source_boot['csrf'],'X-Form-Identity':source_boot['history_key']})
+        with source_public.open(request) as response:return json.load(response)
+    assert [s['name'] for s in source_api('/source')['sheets']]==['First','Second']
+    source_first=source_api('/source/records?sheet=First&sort=Name&order=desc')['records'][0]
+    source_second=source_api('/source/records?sheet=Second')['records'][0]
+    assert source_first['values']['Name']=='SAVED' and source_second['values']['Name']=='SECOND'
+    checks.append('frozen attached live workbook publishes selected sheets, sortable records and mapped fields')
+    source_request={'values':{},'source_record':source_first['key'],'request_id':'e'*32}
+    source_failed=source_api('/print',source_request);assert source_failed['error']=='PRINT_FAILED'
+    book=load_workbook(source);book['First']['A2']='CHANGED';book.save(source);book.close()
+    assert source_api('/print',source_request)['id']==source_failed['id']
+    assert source_api('/source-ok',{'key':source_second['key'],'ok':True})['ok']
+    checks.append('frozen source print replay remains one request after live-file edits; shared OK is stored separately')
     subprocess.run([str(app),'--data-dir',str(data),'--stop'],creationflags=subprocess.CREATE_NO_WINDOW,timeout=20)
     process.wait(timeout=20)
     process=subprocess.Popen([str(app),'--data-dir',str(data),'--no-browser','--port',str(port)],creationflags=subprocess.CREATE_NO_WINDOW)
@@ -222,10 +241,20 @@ try:
     checks.append('file-specific cuts and Persian digits survive a real process restart')
     workbook=load_workbook(source);assert workbook['Status']['B2'].value=='OK' and workbook['Status']['B3'].value=='OK';workbook.close()
     assert len(api(status_url+'/history'))==2 and any(r['id']==bundle['id'] for r in api('/api/standalone'))
-    assert len(api('/api/web-form-reports'))==3 and public_post('print',{'Code':'123','Date':'1403/12/30'})['id']==failed['id']
+    assert len(api('/api/web-form-reports'))==4 and public_post('print',{'Code':'123','Date':'1403/12/30'})['id']==failed['id']
     with public.open(public_url+'/rows') as response:assert json.load(response)['rows'][0]['values']['Code']=='Changed'
     with public.open(public_url) as response:assert json.load(response)['options']==preferences
     checks.append('original statuses, backups, native bundles and replay-safe web forms survive a real process restart')
+    assert source_api('/source/records?sheet=Second')['records'][0]['ok']
+    assert source_api('/source-ok',{'key':source_second['key'],'ok':False})['ok'] is False
+    checks.append('frozen attached-source manual OK survives restart and can be cleared')
+    headers['X-CSRF-Token']=api('/api/bootstrap')['csrf']
+    assert api('/api/web-forms/'+source_form['id'],method='DELETE')['ok']
+    assert all(f['id']!=source_form['id'] for f in api('/api/web-forms'))
+    try:source_api('/source');raise AssertionError('Deleted form still published')
+    except urllib.error.HTTPError as error:assert error.code==404
+    assert len(api('/api/web-form-reports'))==4
+    checks.append('frozen web form deletion revokes its link and retains historical reports')
 
 finally:
     subprocess.run([str(app),'--data-dir',str(data),'--stop'],creationflags=subprocess.CREATE_NO_WINDOW,timeout=20)

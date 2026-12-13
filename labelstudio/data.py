@@ -104,37 +104,49 @@ def read_one(path, sheet=None, encoding='utf-8-sig', delimiter=None):
     raise ValueError('UNSUPPORTED_DATA_FORMAT')
 
 
+def combine_sheets(names, selected, load):
+    if not selected:raise ValueError('SELECT_AT_LEAST_ONE_SHEET')
+    if any(name not in names for name in selected):raise ValueError('SHEET_NOT_FOUND')
+    selected=list(dict.fromkeys(selected));records=[];columns=[];counts={};sheet_columns={}
+    for name in selected:
+        data=load(name);counts[name]=len(data['records']);local_columns=list(data['columns'])
+        for col in data['columns']:
+            if col not in columns:columns.append(col)
+        for row in data['records']:
+            row=dict(row)
+            if '_sheet' in row:
+                backup='_sheet_value';suffix=2
+                while backup in row:
+                    backup=f'_sheet_value_{suffix}';suffix+=1
+                row[backup]=row['_sheet']
+                if backup not in columns:columns.append(backup)
+                if backup not in local_columns:local_columns.append(backup)
+            row['_sheet']=name;records.append(row)
+        if len(records)>MAX_ROWS:raise ValueError('TOO_MANY_ROWS')
+        if '_sheet' not in local_columns:local_columns.append('_sheet')
+        sheet_columns[name]=local_columns
+    if '_sheet' not in columns:columns.append('_sheet')
+    return dict(columns=columns,records=records,sheets=names,selected_sheets=selected,sheet=selected[0],sheet_counts=counts,sheet_columns=sheet_columns)
+
+
 def read_data(path, sheet=None, encoding='utf-8-sig', delimiter=None, sheets=None):
     path=Path(path)
     try:
-        first=read_one(path,sheet,encoding,delimiter)
-        names=first.get('sheets',[])
-        selected=sheets if sheets is not None else [first.get('sheet')] if names else []
-        if names and not selected:
-            raise ValueError('SELECT_AT_LEAST_ONE_SHEET')
-        if any(name not in names for name in selected):
-            raise ValueError('SHEET_NOT_FOUND')
-        records=[];columns=[];counts={}
-        for name in dict.fromkeys(selected):
-            data=first if name==first.get('sheet') else read_one(path,name,encoding,delimiter)
-            counts[name]=len(data['records'])
-            for col in data['columns']:
-                if col not in columns:columns.append(col)
-            for row in data['records']:
-                # Never overwrite a user's actual _sheet column.
-                row=dict(row)
-                if '_sheet' in row:
-                    backup='_sheet_value';suffix=2
-                    while backup in row:
-                        backup=f'_sheet_value_{suffix}';suffix+=1
-                    row[backup]=row['_sheet']
-                    if backup not in columns:columns.append(backup)
-                row['_sheet']=name;records.append(row)
-            if len(records)>MAX_ROWS:raise ValueError('TOO_MANY_ROWS')
-        if names:
-            if '_sheet' not in columns:columns.append('_sheet')
-            return dict(columns=columns,records=records,sheets=names,selected_sheets=list(dict.fromkeys(selected)),sheet=selected[0],sheet_counts=counts)
-        return first|{'selected_sheets':[],'sheet_counts':{}}
+        if path.suffix.lower() in ('.xlsx','.xlsm'):
+            import openpyxl
+            workbook=openpyxl.load_workbook(path,read_only=True,data_only=True,keep_links=False)
+            try:
+                names=workbook.sheetnames
+                if sheet and sheet not in names:raise ValueError('SHEET_NOT_FOUND')
+                selected=sheets if sheets is not None else [sheet or names[0]]
+                return combine_sheets(names,selected,lambda name:tabulate(workbook[name].iter_rows(values_only=True)))
+            finally:workbook.close()
+        first=read_one(path,sheet,encoding,delimiter);names=first.get('sheets',[])
+        if not names:
+            if sheets:raise ValueError('SHEET_NOT_FOUND')
+            return first|{'selected_sheets':[],'sheet_counts':{}}
+        selected=sheets if sheets is not None else [first.get('sheet')]
+        return combine_sheets(names,selected,lambda name:first if name==first.get('sheet') else read_one(path,name,encoding,delimiter))
     except FileNotFoundError:raise ValueError('SOURCE_FILE_NOT_FOUND')
     except PermissionError:raise ValueError('SOURCE_FILE_LOCKED_OR_DENIED')
     except OSError as exc:raise ValueError('SOURCE_FILE_READ_ERROR:'+str(exc))

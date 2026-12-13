@@ -20,10 +20,10 @@ Version **1.2.0** adds persistent per-file cut policies, editable cuts in Print,
 
 ## Download / دانلود / التنزيل
 
-- [Windows x64 installer](https://github.com/aa70027/P-touch/releases/download/v1.5.0/CableLabelStudio-1.5.0-Setup.exe)
-- [Portable ZIP](https://github.com/aa70027/P-touch/releases/download/v1.5.0/CableLabelStudio-1.5.0-Portable.zip)
-- [Editable source](https://github.com/aa70027/P-touch/releases/download/v1.5.0/CableLabelStudio-1.5.0-Source.zip)
-- [SHA-256 checksums](https://github.com/aa70027/P-touch/releases/download/v1.5.0/SHA256SUMS.txt)
+- [Windows x64 installer](https://github.com/aa70027/P-touch/releases/download/v1.6.0/CableLabelStudio-1.6.0-Setup.exe)
+- [Portable ZIP](https://github.com/aa70027/P-touch/releases/download/v1.6.0/CableLabelStudio-1.6.0-Portable.zip)
+- [Editable source](https://github.com/aa70027/P-touch/releases/download/v1.6.0/CableLabelStudio-1.6.0-Source.zip)
+- [SHA-256 checksums](https://github.com/aa70027/P-touch/releases/download/v1.6.0/SHA256SUMS.txt)
 
 Install the package, choose فارسی / English / العربية on the first screen and launch Cable Label Studio. The browser opens a loopback-only local app. No login is required initially; authentication can be enabled in Settings.
 
@@ -56,3 +56,9 @@ Version **1.4.1** adds admin-selected 12/24-hour time, local today/now defaults,
 Version **1.4.2** adds independently authorized font size/bold/underline/copies controls, private persistent print preferences and live status polling every 2 seconds without a page reload.
 
 Version **1.5.0** groups complete file copies, separates repetition cuts, unlocks web print on submission and adds admin-controlled shared saved rows with print/edit/rename/delete and replay protection.
+
+Version **1.6.0** adds deletion of published web forms, uploaded/live-path data-source attachment with per-sheet field mapping, sortable source-row printing, persistent shared manual OK marks and full-width responsive public forms. See the synchronized Persian, English and Arabic guides above.
+
+نسخهٔ **۱٫۶٫۰**: حذف فرم‌های وب، اتصال منابع آپلودشده یا مسیر اصلی Excel، انتخاب و نگاشت شیت‌ها، چاپ و مرتب‌سازی رکوردها، تیک OK مشترک و فرم واکنشگرا در تمام عرض صفحه.
+
+الإصدار **١٫٦٫٠**: حذف النماذج، ربط مصادر مرفوعة أو مسار Excel أصلي، اختيار الأوراق وربط الأعمدة، ترتيب السجلات وطباعتها، حالة OK مشتركة ونماذج متجاوبة بعرض الصفحة.

@@ -27,6 +27,44 @@ const rowWords={
  en:{save:'Save this print request’s values in the table',title:'Saved rows',name:'Row name',edit:'Edit values',rename:'Rename',remove:'Delete',saveChanges:'Save changes',cancel:'Cancel',refresh:'Refresh table',more:'Older rows',empty:'No saved rows yet.',changed:'Form fields changed; edit this row first.',editing:'Editing row',check:'Check previous request',simulated:'Simulation completed; nothing was sent to a device.',saved:'Changes saved.',error:'Operation failed. Check permissions and values; reload after switching accounts.'},
  ar:{save:'حفظ قيم أمر الطباعة هذا في الجدول',title:'الصفوف المحفوظة',name:'اسم الصف',edit:'تحرير القيم',rename:'إعادة تسمية',remove:'حذف',saveChanges:'حفظ التعديلات',cancel:'إلغاء',refresh:'تحديث الجدول',more:'صفوف أقدم',empty:'لا توجد صفوف محفوظة.',changed:'تغيرت حقول النموذج؛ حرر الصف أولاً.',editing:'تحرير الصف',check:'متابعة الطلب السابق',simulated:'اكتملت المحاكاة؛ لم تُرسل بيانات للجهاز.',saved:'حُفظت التعديلات.',error:'فشلت العملية. تحقق من الأذونات والقيم وأعد تحميل الصفحة بعد تبديل الحساب.'}
 };
+
+const sourceWords={fa:{title:'رکوردهای منبع متصل',refresh:'بازخوانی منبع متصل',sheet:'شیت',count:'رکورد',previous:'قبلی',next:'بعدی',sort:'برای مرتب‌سازی روی عنوان ستون بزنید.',invalid:'اتصال ستون‌ها یا مقادیر این ردیف نیازمند بررسی ادمین است.',error:'منبع داده در دسترس نیست یا تغییر کرده است. دوباره بازخوانی کنید.',changed:'این رکورد در منبع تغییر کرده است؛ فهرست را بازخوانی و دوباره بررسی کنید.',okError:'ذخیره وضعیت OK انجام نشد. دوباره تلاش کنید.',loading:'در حال خواندن منبع…'},en:{title:'Attached source records',refresh:'Reload attached source',sheet:'Sheet',count:'records',previous:'Previous',next:'Next',sort:'Click a column heading to sort.',invalid:'The administrator must review column mapping or values in this row.',error:'The source is unavailable or changed. Reload it.',changed:'This source record changed. Reload and review it before printing.',okError:'Could not save OK status. Try again.',loading:'Reading source…'},ar:{title:'سجلات المصدر المرتبط',refresh:'تحديث المصدر المرتبط',sheet:'الورقة',count:'سجل',previous:'السابق',next:'التالي',sort:'انقر عنوان العمود للترتيب.',invalid:'يلزم أن يراجع المسؤول ربط الأعمدة أو قيم الصف.',error:'المصدر غير متاح أو تغير. أعد تحميله.',changed:'تغير سجل المصدر. أعد تحميله ومراجعته قبل الطباعة.',okError:'تعذر حفظ حالة OK. حاول مجدداً.',loading:'جارٍ قراءة المصدر…'}};
+let sourceMeta=null,sourceData=null,sourceSheet='',sourceSort=null,sourceOrder='asc',sourcePage=1,sourceError='',sourceLoading=false,sourceGeneration=0,sourceMetaGeneration=0;
+const sourceMarksBusy=new Set(),sw=()=>sourceWords[info.language];
+function renderSource(){
+ const box=document.querySelector('#source-records');if(!box)return;
+ if(!info.has_source){box.innerHTML='';return;}
+ const t=sw();box.innerHTML=`<h2>${t.title}</h2><div class="actions"><button type="button" data-source-action="refresh">${t.refresh}</button><span>${esc(sourceMeta?.name||'')}</span></div>${sourceError?`<p class="notice error">${sourceError}</p>`:sourceLoading?`<p role="status">${t.loading}</p>`:sourceMeta?`<div class="layout-tabs" role="tablist" aria-label="${t.sheet}">${sourceMeta.sheets.map(sheet=>`<button type="button" role="tab" aria-selected="${sourceSheet===sheet.name}" class="${sourceSheet===sheet.name?'active':''}" data-source-action="sheet" data-sheet="${esc(sheet.name)}">${esc(sheet.name||sourceMeta.name)} · ${sheet.count}</button>`).join('')}</div>${sourceData?`<p class="hint">${t.sort} · ${sourceData.total} ${t.count}</p><div class="table-wrap"><table><thead><tr><th>#</th><th>OK</th>${sourceData.columns.map(column=>`<th aria-sort="${sourceSort===column?(sourceOrder==='asc'?'ascending':'descending'):'none'}"><button type="button" data-source-action="sort" data-column="${esc(column)}">${esc(column)} ${sourceSort===column?(sourceOrder==='asc'?'↑':'↓'):''}</button></th>`).join('')}<th></th></tr></thead><tbody>${sourceData.records.map(record=>`<tr class="${record.ok?'source-record-ok':''}"><td class="source-cell">${record.number}</td><td><label class="check"><input type="checkbox" data-source-ok="${record.key}" aria-label="OK · ${record.number}" ${record.ok?'checked':''} ${sourceMarksBusy.has(record.key)?'disabled':''}>OK</label></td>${sourceData.columns.map(column=>`<td class="source-cell"><bdi>${esc(record.values[column]??'')}</bdi></td>`).join('')}<td><button type="button" data-source-action="print" data-key="${record.key}" ${record.valid?'':'disabled'}>${w.print}</button>${record.valid?'':`<small>${t.invalid}</small>`}</td></tr>`).join('')}</tbody></table></div><div class="actions"><button type="button" data-source-action="previous" ${sourcePage<=1?'disabled':''}>${t.previous}</button><span>${sourceData.page} / ${sourceData.pages}</span><button type="button" data-source-action="next" ${sourcePage>=sourceData.pages?'disabled':''}>${t.next}</button></div>`:''}`:''}`;
+ if(pending)lockEntry(true);
+}
+async function loadSourceRecords(){
+ if(!info.has_source||!sourceMeta)return;const generation=++sourceGeneration;sourceLoading=true;sourceError='';renderSource();
+ try{const params=new URLSearchParams({sheet:sourceSheet,page:String(sourcePage),order:sourceOrder});if(sourceSort!==null)params.set('sort',sourceSort);const data=await api('/source/records?'+params);if(generation!==sourceGeneration)return;sourceData=data;}
+ catch{if(generation===sourceGeneration)sourceError=sw().error;}
+ finally{if(generation===sourceGeneration){sourceLoading=false;renderSource();}}
+}
+async function loadSource(){
+ if(!info.has_source)return;const generation=++sourceMetaGeneration;++sourceGeneration;
+ try{const meta=await api('/source');if(generation!==sourceMetaGeneration)return;sourceMeta=meta;if(!sourceMeta.sheets.some(sheet=>sheet.name===sourceSheet))sourceSheet=sourceMeta.sheets[0]?.name||'';const sheet=sourceMeta.sheets.find(sheet=>sheet.name===sourceSheet);if(sourceSort&&!sheet?.columns.includes(sourceSort))sourceSort=null;sourcePage=1;await loadSourceRecords();}
+ catch{if(generation===sourceMetaGeneration){sourceLoading=false;sourceError=sw().error;renderSource();}}
+}
+async function sourceAction(node){
+ if(pending)return;switch(node.dataset.sourceAction){
+ case'print':await startPrint(null,node.dataset.key);return;
+ case'refresh':await loadSource();return;
+ case'sheet':sourceSheet=node.dataset.sheet;sourceSort=null;sourceOrder='asc';sourcePage=1;break;
+ case'sort':sourceOrder=sourceSort===node.dataset.column&&sourceOrder==='asc'?'desc':'asc';sourceSort=node.dataset.column;sourcePage=1;break;
+ case'previous':sourcePage=Math.max(1,sourcePage-1);break;
+ case'next':sourcePage++;break;
+ default:return;
+ }await loadSourceRecords();
+}
+async function setSourceOK(node){
+ const key=node.dataset.sourceOk,record=sourceData?.records.find(row=>row.key===key);if(!record||sourceMarksBusy.has(key)||pending)return;
+ const before=record.ok;record.ok=node.checked;sourceMarksBusy.add(key);renderSource();
+ try{await api('/source-ok',{key,ok:record.ok});}catch{record.ok=before;message(sw().okError);}
+ finally{sourceMarksBusy.delete(key);renderSource();}
+}
 let savedRows=[],rowsNext=null,editingRow=null,renamingRow=null,saveTimer,saveChain=Promise.resolve();
 const rw=()=>rowWords[info.language];
 async function saveDraft(){if(pending)return;const data={values:values(),options:printOptions(),request_id:requestId},context={csrf:info.csrf,history_key:info.history_key};saveChain=saveChain.catch(()=>{}).then(()=>api('/values',data,context));await saveChain;}
@@ -41,8 +79,8 @@ function renderRows(){
 async function refreshRows(append=false){if(!info.row_permissions?.view)return;const result=await api('/rows'+(append&&rowsNext?'?before='+rowsNext:''));savedRows=append?[...savedRows,...result.rows]:result.rows;rowsNext=result.next;renderRows();}
 function editingBanner(){const box=document.querySelector('#row-edit');if(box)box.innerHTML=editingRow?`<p>${rw().editing}: ${esc(editingRow.name)}</p><button type="button" data-row-action="save-edit">${rw().saveChanges}</button><button type="button" data-row-action="cancel-edit">${rw().cancel}</button>`:'';}
 function fillEntry(row){for(const field of info.fields){const node=document.querySelector(`[name="${field.key}"]`),value=row.values[field.key]||'';if(!node)continue;const twelve=field.type==='time'&&field.time_format==='12';node.value=twelve?value.split(' ')[0]:value;if(twelve)document.querySelector(`[name="@period:${field.key}"]`).value=value.split(' ')[1]||'AM';}for(const node of document.querySelectorAll('#entry [data-option]')){const value=row.options[node.dataset.option]??info.options[node.dataset.option];if(node.type==='checkbox')node.checked=!!value;else node.value=value;}requestId=newId();}
-function lockEntry(value){for(const node of document.querySelectorAll('#entry input,#entry select,#entry button,#saved-rows button'))node.disabled=value;}
-function releasePrint(text){clearTimeout(poll);poll=null;activeTicket=null;pending=false;frozenSubmission=null;requestId=newId();lockEntry(false);renderRows();const button=document.querySelector('#print');if(button){button.disabled=false;button.textContent=w.print;}message(text);}
+function lockEntry(value){for(const node of document.querySelectorAll('#entry input,#entry select,#entry button,#saved-rows button,#source-records button,#source-records input'))node.disabled=value;}
+function releasePrint(text){clearTimeout(poll);poll=null;activeTicket=null;pending=false;frozenSubmission=null;requestId=newId();lockEntry(false);renderRows();renderSource();const button=document.querySelector('#print');if(button){button.disabled=false;button.textContent=w.print;}message(text);}
 function retryPrint(){message(w.retry);const button=document.querySelector('#print');button.disabled=false;button.textContent=rw().check;}
 async function trackJob(ticket){
  if(pollingTicket===ticket)return;clearTimeout(poll);pollingTicket=ticket;
@@ -59,16 +97,16 @@ async function submitFrozen(){
   if(result.error){releasePrint(w.failed);return;}
   if(result.uncertain||!activeTicket){retryPrint();return;}
   message(w.wait);await trackJob(activeTicket);
- }catch(error){if(error.status>=400&&error.status<500){releasePrint(rw().error);await refreshRows().catch(()=>{});}else retryPrint();}
+ }catch(error){if(error.status>=400&&error.status<500){const fromSource=!!frozenSubmission?.source_record;releasePrint(error.message==='FORM_SOURCE_ROW_CHANGED'?sw().changed:error.message==='FORM_SOURCE_UNAVAILABLE'?sw().error:rw().error);await refreshRows().catch(()=>{});if(fromSource)await loadSource();}else retryPrint();}
 }
-async function startPrint(savedId=null){
+async function startPrint(savedId=null,sourceKey=null){
  if(working)return;working=true;
  try{
   if(pending){document.querySelector('#print').disabled=true;if(activeTicket)await trackJob(activeTicket);else await submitFrozen();return;}
-  const form=document.querySelector('#entry');if(!savedId&&!form.reportValidity())return;
+  const form=document.querySelector('#entry');if(!savedId&&!sourceKey&&!form.reportValidity())return;
   clearTimeout(saveTimer);
   const draft=savedId?Promise.resolve():saveDraft().catch(()=>{});
-  frozenSubmission=savedId?{values:{},options:{},saved_row_id:savedId,save_row:false,request_id:newId()}:{values:values(),options:printOptions(),save_row:!!document.querySelector('#save-row')?.checked,request_id:requestId};
+  frozenSubmission=savedId?{values:{},options:{},saved_row_id:savedId,save_row:false,request_id:newId()}:sourceKey?{values:{},options:printOptions(),source_record:sourceKey,save_row:!!document.querySelector('#save-row')?.checked,request_id:newId()}:{values:values(),options:printOptions(),save_row:!!document.querySelector('#save-row')?.checked,request_id:requestId};
   pending=true;lockEntry(true);message(w.wait);await draft;await submitFrozen();
  }finally{working=false;}
 }
@@ -87,12 +125,13 @@ async function rowAction(node){
 }
 async function boot(){
  info=await api();w=words[info.language];document.documentElement.lang=info.language;document.documentElement.dir=info.language==='en'?'ltr':'rtl';document.title=info.name;
- root.innerHTML=`<h1>${esc(info.name)}</h1><p id="printer-state" role="status"></p>${info.login_required&&!info.authenticated?`<form id="login" class="stack"><label>${w.username}<input name="username" autocomplete="username" required></label><label>${w.password}<input type="password" name="password" autocomplete="current-password" required></label><button>${w.login}</button></form>`:`<form id="entry" class="stack">${info.fields.map(fieldControl).join('')}${preferenceControls()}${info.row_permissions?.create?`<label class="check"><input type="checkbox" id="save-row">${rw().save}</label>`:''}<div id="row-edit"></div><div class="actions"><button type="button" id="preview">${w.preview}</button><button class="primary" id="print">${w.print}</button></div></form><div id="previews"></div>`}<p id="message" role="status" aria-live="polite"></p><section id="saved-rows"></section><p class="hint">Amir Rahimi · Free MIT · <a href="https://github.com/aa70027/P-touch" target="_blank" rel="noreferrer">GitHub</a></p>`;
- await Promise.all([refreshPrinter(),refreshRows()]);
+ root.innerHTML=`<h1>${esc(info.name)}</h1><p id="printer-state" role="status"></p>${info.login_required&&!info.authenticated?`<form id="login" class="stack"><label>${w.username}<input name="username" autocomplete="username" required></label><label>${w.password}<input type="password" name="password" autocomplete="current-password" required></label><button>${w.login}</button></form>`:`<form id="entry" class="stack"><div class="public-fields">${info.fields.map(fieldControl).join('')}</div>${preferenceControls()}${info.row_permissions?.create?`<label class="check"><input type="checkbox" id="save-row">${rw().save}</label>`:''}<div id="row-edit"></div><div class="actions"><button type="button" id="preview">${w.preview}</button><button class="primary" id="print">${w.print}</button></div></form><div id="previews"></div>`}<p id="message" role="status" aria-live="polite"></p><section id="saved-rows"></section><section id="source-records"></section><p class="hint">Amir Rahimi · Free MIT · <a href="https://github.com/aa70027/P-touch" target="_blank" rel="noreferrer">GitHub</a></p>`;
+ await Promise.all([refreshPrinter(),refreshRows(),loadSource()]);
 }
 root.addEventListener('input',event=>{if(!pending&&event.target.closest('#entry')){requestId=newId();clearTimeout(saveTimer);saveTimer=setTimeout(()=>saveDraft().catch(()=>{}),600);}});
-root.addEventListener('change',event=>{if(!pending&&event.target.closest('#entry')){requestId=newId();clearTimeout(saveTimer);saveDraft().catch(()=>{});}});
+root.addEventListener('change',event=>{if(event.target.dataset.sourceOk!==undefined){setSourceOK(event.target);return;}if(!pending&&event.target.closest('#entry')){requestId=newId();clearTimeout(saveTimer);saveDraft().catch(()=>{});}});
 root.addEventListener('click',async event=>{
+ const sourceActionNode=event.target.closest('[data-source-action]');if(sourceActionNode){try{await sourceAction(sourceActionNode);}catch{message(sw().error);}return;}
  const action=event.target.closest('[data-row-action]');if(action){try{await rowAction(action);}catch{message(rw().error);}return;}
  const today=event.target.closest('[data-today]');if(today){if(pending)return;const field=info.fields.find(f=>f.key===today.dataset.today),value=currentFieldValue(field),[clock,period]=value.split(' ');document.querySelector(`[name="${field.key}"]`).value=field.type==='time'&&field.time_format==='12'?clock:value;const selector=document.querySelector(`[name="@period:${field.key}"]`);if(selector)selector.value=period;requestId=newId();saveDraft().catch(()=>{});return;}
  if(event.target.id!=='preview'||pending)return;try{const form=document.querySelector('#entry');if(!form.reportValidity())return;await saveDraft();const result=await api('/preview',{values:values(),options:printOptions(),request_id:requestId});document.querySelector('#previews').innerHTML=result.pages.map(p=>`<img alt="${w.preview}" src="${p.image}"><p>${p.length_mm} × ${p.width_mm} mm</p>`).join('');message('');}catch(error){message(error.message==='LOGIN_REQUIRED'?w.login:w.required);}

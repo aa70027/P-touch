@@ -131,3 +131,11 @@ Sources: https://support.brother.com/g/s/es/htmldoc/mobilesdk/reference/android/
 - [x] Terminal web states unlock controls; unknown submissions retry only the same request/ticket.
 - [x] Shared saved rows by default, independent view/create/manage permissions, numbered snapshots, row actions, schema validation and bounded pagination.
 - [ ] Physical acceptance of the reported multi-file cut scenario on the actual printer.
+
+## Version 1.6.0
+
+- [x] Delete web forms, revoke their links and retain print history.
+- [x] Attach existing/uploaded/live Windows sources to forms with selected worksheets and common/per-sheet field mapping.
+- [x] Public sheet tabs, sortable paginated records, server-resolved row printing and shared persistent manual OK marks.
+- [x] Full-width responsive multi-column public forms; synchronized three-language guides.
+- [ ] Physical acceptance on the target printer remains pending.

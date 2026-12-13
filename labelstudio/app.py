@@ -660,7 +660,7 @@ def create_app(data_dir=None):
     register_standalone_routes(app,store,current_user,assets_for,source_data)
 
     from .web_forms import register_web_forms
-    register_web_forms(app,store,admin,assets_for,print_job,printer_status,ROOT)
+    register_web_forms(app,store,admin,assets_for,print_job,printer_status,ROOT,source_data)
 
     app.mount('/static' ,StaticFiles(directory=ROOT/'web'),name='static')
 

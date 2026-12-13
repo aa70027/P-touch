@@ -18,3 +18,16 @@
 .public-form{max-width:680px;margin:32px auto;padding:24px}.public-form h1{margin-bottom:20px}.public-form img{max-width:100%;margin-top:20px}.public-form #message{margin-block:18px}.public-form input{font-size:16px}
 
 .printer-status{display:inline-block;padding:5px 12px;border-radius:20px;font-weight:600;margin-block:12px}.printer-status.online{color:#146b39;background:#e4f6e9;border:1px solid #9ed5ac}.printer-status.offline{color:#ac2932;background:#fde9eb;border:1px solid #edabb1}.printer-status.unknown{color:#896122;background:#fff3d9;border:1px solid #e8cf99}
+
+/* Public forms fill the available viewport; field columns adapt to the screen. */
+.public-form{max-width:none;width:100%;margin:0;min-height:100dvh;border-radius:0;padding:clamp(12px,2vw,28px);box-sizing:border-box}
+.public-form .public-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:16px;align-items:start}
+.public-form #entry>fieldset{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:16px}
+.public-form #entry>fieldset legend{padding-inline:6px}
+.public-form #saved-rows,.public-form #source-records{margin-top:24px;min-width:0}
+.public-form #source-records .table-wrap{max-height:65dvh}
+.public-form #source-records th button{font:inherit;border:0;background:transparent;white-space:nowrap;padding:0}
+.public-form .source-record-ok .source-cell{opacity:.45;background:#f3f6f4}
+.public-form #source-records td small{display:block;max-width:250px;white-space:normal}
+.public-form #login{max-width:420px}
+@media(max-width:520px){.public-form .public-fields,.public-form #entry>fieldset{grid-template-columns:1fr}.public-form th,.public-form td{padding:9px}}

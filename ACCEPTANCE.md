@@ -118,3 +118,7 @@ Cases cover unauthorized overrides, strict values and copy limits, scoped prefer
 ## Release 1.5.0
 
 Software cases verify exact two-file/three-page/four-copy ordering, 24 labels, six half cuts and two full cuts over mocked USB and TCP loopback. Web cases cover real submitted/simulated terminal states, consecutive intentional prints, lost status without resending, shared/private rows, independent grants, row operations, numbering, replay, schema changes, CSRF, account identity and pagination. Physical output remains unverified.
+
+## Release 1.6.0
+
+Source cases cover uploaded and live multi-sheet Excel, selected-sheet publication, per-sheet field mapping, numeric/natural sorting, pagination, invalid rows, CSRF/identity/login gates, owner-authorized access, source mutation/reorder, shared reversible OK marks, server-resolved prints and replay after source removal. Form deletion revokes links and preserves reports. Frozen tests exercise these paths across a process restart. Browser and final package outcomes are recorded in verification/release-summary.json. No physical printer output is certified.

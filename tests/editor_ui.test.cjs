@@ -67,3 +67,13 @@ test('form designer preview keeps long-text policy when page length changes',asy
  const h=setup();h.run("renderView=()=>{};navigate=async view=>{S.view=view;};");await h.run("act('wf-new',{})");h.run("wfDraft.pages[0].overflow='clip'");await h.run("act('wf-design',{})");h.run('page().length=30;wfPreviewPolicies()');
  assert.equal(h.run('page().elements[0].w'),24);assert.equal(h.run('page().elements[0].overflow'),'clip');
 });
+
+test('changing selected source sheets retains previously mapped column names',()=>{
+ const h=setup();h.run("wfDraft={source:{resource:'source',sheets:['B'],mapping:{Code:'Old column'},per_sheet:{B:{Code:'Old B column'}}},fields:[{key:'Code',label:'Code'}]};wfSourceInfo={sheets:['A','B'],selected:['B'],counts:{B:1},columns:['New column'],sheet_columns:{B:['New B column']}};");
+ const html=h.run('wfSourceControls()');assert.match(html,/<option value="Old column" selected/);assert.match(html,/<option value="Old B column" selected/);
+});
+
+test('form deletion opens a review dialog before sending a delete request',async()=>{
+ const h=setup();h.run("let dialogHTML='',deletes=0;modal=html=>{dialogHTML=html;};api=async()=>{deletes++;};");
+ await h.run("act('wf-delete',{dataset:{id:'form-id'}})");assert.match(h.run('dialogHTML'),/wf-confirm-delete/);assert.match(h.run('dialogHTML'),/form-id/);assert.equal(h.run('deletes'),0);
+});

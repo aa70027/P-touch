@@ -22,7 +22,11 @@
     "frozen CSV exchange requires review and explicit idempotent application",
     "frozen experimental native package contains static LBX images, row mapping and three guides",
     "frozen Brother tool detection runs without launching or transferring",
+    "frozen attached live workbook publishes selected sheets, sortable records and mapped fields",
+    "frozen source print replay remains one request after live-file edits; shared OK is stored separately",
     "file-specific cuts and Persian digits survive a real process restart",
-    "original statuses, backups, native bundles and replay-safe web forms survive a real process restart"
+    "original statuses, backups, native bundles and replay-safe web forms survive a real process restart",
+    "frozen attached-source manual OK survives restart and can be cleared",
+    "frozen web form deletion revokes its link and retains historical reports"
   ]
 }
